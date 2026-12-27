@@ -39,16 +39,36 @@
 </div>
 @endif
 
+@if($errors->any())
+<div class="alert alert-danger" role="alert">
+    <strong>Dokumen belum berhasil diunggah:</strong>
+    <ul class="mb-0 mt-2">
+        @foreach($errors->all() as $error)
+        <li>{{ $error }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
 @php
+$requiredJenis = \App\Models\DokumenPeserta::WAJIB;
 $dokList = [
-'foto_4x6'        => ['label'=>'Pas Foto 4x6','sub'=>'Background merah, JPG max 1MB','icon'=>'camera','accept'=>'.jpg,.jpeg,.png'],
-'sertifikat'      => ['label'=>'Sertifikat Prestasi','sub'=>'JPG PNG PDF max 2MB','icon'=>'trophy','accept'=>'.jpg,.jpeg,.png,.pdf'],
-'surat_sehat'     => ['label'=>'Surat Keterangan Sehat','sub'=>'JPG PNG PDF max 2MB','icon'=>'heartbeat','accept'=>'.jpg,.jpeg,.png,.pdf'],
-'surat_izin_ortu' => ['label'=>'Surat Izin Orang Tua','sub'=>'JPG PNG PDF max 2MB','icon'=>'file-signature','accept'=>'.jpg,.jpeg,.png,.pdf'],
+'foto_4x6'            => ['label'=>'Pas Foto 4x6','sub'=>'Format apa pun kecuali MP4/MP3, maks. 2MB','icon'=>'camera'],
+'surat_sehat'         => ['label'=>'Surat Keterangan Sehat','sub'=>'Format apa pun kecuali MP4/MP3, maks. 2MB','icon'=>'heartbeat'],
+'surat_rekomendasi'   => ['label'=>'Surat Rekomendasi Kepala Sekolah','sub'=>'Format apa pun kecuali MP4/MP3, maks. 2MB','icon'=>'file-signature'],
+'surat_izin_ortu'     => ['label'=>'Surat Izin Orang Tua','sub'=>'Format apa pun kecuali MP4/MP3, maks. 2MB','icon'=>'file-signature'],
 ];
 
-$uploaded = $dokumen->count();
-$total = count($dokList);
+if ($sertifikatAktif) {
+    $dokList['sertifikat'] = [
+        'label' => 'Sertifikat Prestasi (Opsional)',
+        'sub' => 'Opsional. Format apa pun kecuali MP4/MP3, maks. 2MB',
+        'icon' => 'trophy',
+    ];
+}
+
+$total = count($requiredJenis);
+$uploaded = collect($requiredJenis)->filter(fn ($jenis) => $dokumen->has($jenis))->count();
 @endphp
 
 {{-- ================= PROGRESS ================= --}}
@@ -66,7 +86,7 @@ $total = count($dokList);
         </div>
 
         <small class="text-muted d-block mt-2">
-            {{ $total - $uploaded }} dokumen belum diupload
+            {{ $total - $uploaded }} dokumen wajib belum diupload
         </small>
     </div>
 </div>
@@ -84,7 +104,7 @@ $total = count($dokList);
 
 @php
 $dok = $dokumen[$key] ?? null;
-$isImg = $dok ? preg_match('/\.(jpg|jpeg|png)$/i',$dok->path) : false;
+$isImg = $dok ? preg_match('/\.(jpg|jpeg|png|gif|webp|bmp)$/i',$dok->path) : false;
 $urlDok = $dok ? route('peserta.dokumen.lihat',$key) : null;
 @endphp
 
@@ -120,7 +140,7 @@ $urlDok = $dok ? route('peserta.dokumen.lihat',$key) : null;
             @else
             <div class="preview-file text-center mb-3">
                 <a href="{{ $urlDok }}" target="_blank">
-                    <i class="fas fa-file-pdf fa-3x text-danger mb-2"></i>
+                    <i class="fas fa-file-alt fa-3x text-primary mb-2"></i>
                     <div>{{ $dok->nama_file }}</div>
                 </a>
             </div>
@@ -154,7 +174,6 @@ $urlDok = $dok ? route('peserta.dokumen.lihat',$key) : null;
                        class="custom-file-input"
                        name="dokumen[{{ $key }}]"
                        id="file_{{ $key }}"
-                       accept="{{ $info['accept'] }}"
                        onchange="previewNama(this,'{{ $key }}')">
 
                 <label class="custom-file-label"
@@ -314,7 +333,7 @@ $urlDok = $dok ? route('peserta.dokumen.lihat',$key) : null;
 
 function previewNama(input,key){
     if(input.files.length){
-        document.getElementById('label_'+key).innerHTML=input.files[0].name;
+        document.getElementById('label_'+key).textContent=input.files[0].name;
     }
 }
 

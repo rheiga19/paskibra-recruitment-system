@@ -29,6 +29,7 @@
                 <div class="card-body">{{ $jumlahLulus }}</div>
             </div>
         </div>
+
     </div>
     <div class="col-lg-3 col-md-6 col-sm-6 col-12">
         <div class="card card-statistic-1">
@@ -157,6 +158,46 @@
 
                     <button type="submit" class="btn btn-primary btn-block">
                         <i class="fas fa-save mr-1"></i> Simpan Info
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h4><i class="fas fa-file-alt mr-2"></i>Persyaratan Dokumen</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-{{ $pengaturan->sertifikat_aktif ? 'success' : 'warning' }}">
+                    Sertifikat prestasi saat ini
+                    <strong>{{ $pengaturan->sertifikat_aktif ? 'AKTIF' : 'NONAKTIF' }}</strong>.
+                    @if($pengaturan->sertifikat_aktif)
+                        Sertifikat ditampilkan sebagai dokumen opsional dan tidak menghalangi pendaftaran.
+                    @else
+                        Peserta tidak dapat mengunggah sertifikat prestasi.
+                    @endif
+                </div>
+
+                <form action="{{ route('admin.pengaturan.update') }}" method="POST">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="aksi" value="simpan_sertifikat">
+
+                    <div class="form-group">
+                        <label class="font-weight-bold" for="sertifikat_aktif">
+                            Sertifikat Prestasi
+                        </label>
+                        <select name="sertifikat_aktif" id="sertifikat_aktif" class="form-control">
+                            <option value="1" {{ (int) old('sertifikat_aktif', $pengaturan->sertifikat_aktif) === 1 ? 'selected' : '' }}>
+                                Aktif — tersedia sebagai dokumen opsional
+                            </option>
+                            <option value="0" {{ (int) old('sertifikat_aktif', $pengaturan->sertifikat_aktif) === 0 ? 'selected' : '' }}>
+                                Nonaktif — tidak ditampilkan kepada peserta
+                            </option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save mr-1"></i> Simpan Persyaratan Dokumen
                     </button>
                 </form>
             </div>

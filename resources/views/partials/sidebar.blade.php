@@ -87,10 +87,17 @@
                         </a>
                     </li>
 
+                    <li class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">
+                        <a href="{{ route('profile.edit') }}" class="nav-link">
+                            <i class="fas fa-user-cog"></i>
+                            <span>Profil Akun</span>
+                        </a>
+                    </li>
+
                     <li class="{{ request()->routeIs('peserta.profil.*') ? 'active' : '' }}">
                         <a href="{{ route('peserta.profil.edit') }}" class="nav-link">
                             <i class="fas fa-user-edit"></i>
-                            <span>Biodata Diri</span>
+                            <span>Biodata Pendaftaran</span>
                         </a>
                     </li>
 

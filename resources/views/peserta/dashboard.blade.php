@@ -53,7 +53,7 @@
                     <h4>Dokumen</h4>
                 </div>
                 <div class="card-body">
-                    {{ collect($dok)->filter()->count() }}/4
+                    {{ collect($dok)->filter()->count() }}/{{ count($dok) }}
                 </div>
             </div>
         </div>
@@ -117,7 +117,7 @@
             <div class="card-header">
                 <h4><i class="fas fa-tasks mr-2"></i>Langkah Pendaftaran</h4>
             </div>
-            @php $dokLengkap = collect($dok)->filter()->count() === 6; @endphp
+            @php $dokLengkap = collect($dok)->filter()->count() === count($dok); @endphp
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-striped table-md mb-0">
@@ -133,7 +133,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <b>Lengkapi Biodata</b>
+                                    <b>Lengkapi Biodata Pendaftaran</b>
                                     <br><small class="text-muted">Data diri, sekolah, tinggi & berat badan</small>
                                 </td>
                                 <td class="text-right">
@@ -157,7 +157,7 @@
                                 </td>
                                 <td>
                                     <b>Upload Dokumen</b>
-                                    <br><small class="text-muted">{{ collect($dok)->filter()->count() }}/4 dokumen terupload</small>
+                                    <br><small class="text-muted">{{ collect($dok)->filter()->count() }}/{{ count($dok) }} dokumen wajib terupload</small>
                                 </td>
                                 <td class="text-right">
                                     <a href="{{ route('peserta.dokumen.index') }}"

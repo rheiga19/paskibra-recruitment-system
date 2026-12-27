@@ -32,7 +32,8 @@ class DashboardController extends Controller
     private function cekProfilLengkap(?ProfilPeserta $profil): bool
     {
         if (!$profil) return false;
-        return !empty($profil->nik)
+        return !empty($profil->nama_lengkap)
+            && !empty($profil->nik)
             && !empty($profil->jenis_kelamin)
             && !empty($profil->tempat_lahir)
             && !empty($profil->tanggal_lahir)
@@ -42,20 +43,14 @@ class DashboardController extends Controller
             && !empty($profil->kelas)
             && !empty($profil->nilai_rata)
             && !empty($profil->tinggi_badan)
-            && !empty($profil->berat_badan)
-            && !empty($profil->nama_ortu)
-            && !empty($profil->hp_ortu)
-            && !empty($profil->hubungan_ortu);
+            && !empty($profil->berat_badan);
     }
 
     private function cekDokumen(int $userId): array
     {
         $uploaded = DokumenPeserta::where('user_id', $userId)->pluck('jenis')->toArray();
-        return [
-            'foto_4x6'        => in_array('foto_4x6',        $uploaded),
-            'sertifikat'      => in_array('sertifikat',      $uploaded),
-            'surat_sehat'     => in_array('surat_sehat',     $uploaded),
-            'surat_izin_ortu' => in_array('surat_izin_ortu', $uploaded),
-        ];
+        return collect(DokumenPeserta::WAJIB)
+            ->mapWithKeys(fn (string $jenis) => [$jenis => in_array($jenis, $uploaded, true)])
+            ->all();
     }
 }

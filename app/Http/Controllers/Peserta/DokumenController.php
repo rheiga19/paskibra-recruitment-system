@@ -6,14 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Rekrutmen;
 use App\Models\Pendaftaran;
 use App\Models\DokumenPeserta;
+use App\Models\Pengaturan;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class DokumenController extends Controller
 {
     private const JENIS_LIST = [
-        'foto_4x6', 'sertifikat', 'surat_sehat', 'surat_izin_ortu',
+        'foto_4x6', 'sertifikat', 'surat_sehat', 'surat_izin_ortu', 'surat_rekomendasi',
     ];
 
     private const ALLOWED_MIMES = ['jpg', 'jpeg', 'png', 'pdf'];
@@ -31,8 +33,9 @@ class DokumenController extends Controller
         $dokumen = DokumenPeserta::where('user_id', $user->id)
                                  ->get()
                                  ->keyBy('jenis');
+        $sertifikatAktif = $this->sertifikatAktif();
 
-        return view('peserta.dokumen.index', compact('dokumen', 'pendaftaranAktif'));
+        return view('peserta.dokumen.index', compact('dokumen', 'pendaftaranAktif', 'sertifikatAktif'));
     }
 
     public function uploadSemua(Request $request)
@@ -48,55 +51,60 @@ class DokumenController extends Controller
             }
         }
 
+        $sertifikatAktif = $this->sertifikatAktif();
+        if (!$sertifikatAktif && $request->hasFile('dokumen.sertifikat')) {
+            return back()->with('error', 'Upload sertifikat prestasi sedang dinonaktifkan.');
+        }
+
+        $jenisAktif = $this->jenisAktif($sertifikatAktif);
         $rules = [];
-        foreach (self::JENIS_LIST as $jenis) {
-            $rules["dokumen.$jenis"] = ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'];
+        foreach ($jenisAktif as $jenis) {
+            $rules["dokumen.$jenis"] = ['nullable', 'file', 'max:2048'];
         }
         $request->validate($rules, [
-            'dokumen.*.mimes' => 'File :attribute hanya boleh berformat JPG, PNG, atau PDF.',
-            'dokumen.*.max'   => 'Ukuran file :attribute maksimal 2MB.',
-        ]);
+            'dokumen.*.max'   => 'Ukuran :attribute maksimal 2MB.',
+        ], collect($jenisAktif)->mapWithKeys(
+            fn (string $jenis) => ["dokumen.$jenis" => DokumenPeserta::JENIS[$jenis]]
+        )->all());
 
-        $blocked = ['doc','docx','mp4','mp3','avi','mkv','exe','zip','rar','xls','xlsx','ppt','pptx'];
-        foreach (self::JENIS_LIST as $jenis) {
-            if ($request->hasFile("dokumen.$jenis")) {
-                $ext = strtolower($request->file("dokumen.$jenis")->getClientOriginalExtension());
-                if (in_array($ext, $blocked)) {
-                    return back()->with('error', "File '$jenis' tidak diizinkan. Hanya JPG, PNG, dan PDF.");
-                }
+        $count = 0;
+        $failed = [];
+
+        foreach ($jenisAktif as $jenis) {
+            if (!$request->hasFile("dokumen.$jenis")) continue;
+            $file = $request->file("dokumen.$jenis");
+
+            if ($this->formatTidakDiizinkan($file)) {
+                $failed[] = DokumenPeserta::JENIS[$jenis] . ' (MP4/MP3 tidak diizinkan)';
+                continue;
+            }
+
+            if ($this->simpanDokumen($file, $user->id, $user->name, $jenis)) {
+                $count++;
+            } else {
+                $failed[] = DokumenPeserta::JENIS[$jenis] . ' (gagal disimpan)';
             }
         }
 
-        $count  = 0;
-        $folder = 'dokumen/' . $user->id . '_' . Str::slug($user->name);
-
-        foreach (self::JENIS_LIST as $jenis) {
-            if (!$request->hasFile("dokumen.$jenis")) continue;
-            $file = $request->file("dokumen.$jenis");
-            $ext  = strtolower($file->getClientOriginalExtension());
-
-            $lama = DokumenPeserta::where('user_id', $user->id)->where('jenis', $jenis)->first();
-            if ($lama) { $this->deleteFile($lama->path); $lama->delete(); }
-
-            $path = $file->storeAs($folder, $jenis . '.' . $ext, 'local');
-            DokumenPeserta::create([
-                'user_id'   => $user->id,
-                'jenis'     => $jenis,
-                'path'      => $path,
-                'nama_file' => $file->getClientOriginalName(),
-            ]);
-            $count++;
+        $response = back();
+        if ($count > 0) {
+            $response->with('success', $count . ' dokumen berhasil disimpan.');
+        }
+        if ($failed) {
+            $response->with('error', 'Dokumen tidak diproses: ' . implode(', ', $failed) . '.');
+        } elseif ($count === 0) {
+            $response->with('error', 'Tidak ada file yang dipilih.');
         }
 
-        if ($count === 0) return back()->with('error', 'Tidak ada file yang dipilih.');
-        return back()->with('success', $count . ' dokumen berhasil disimpan.');
+        return $response;
     }
 
     public function upload(Request $request)
     {
+        $jenisAktif = $this->jenisAktif($this->sertifikatAktif());
         $request->validate([
-            'jenis' => ['required', 'in:' . implode(',', self::JENIS_LIST)],
-            'file'  => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'jenis' => ['required', 'in:' . implode(',', $jenisAktif)],
+            'file'  => ['required', 'file', 'max:2048'],
         ]);
 
         $user  = auth()->user();
@@ -109,21 +117,57 @@ class DokumenController extends Controller
             if ($sudahDaftar) return back()->with('error', 'Dokumen tidak bisa diubah setelah mendaftar.');
         }
 
-        $lama = DokumenPeserta::where('user_id', $user->id)->where('jenis', $jenis)->first();
-        if ($lama) { $this->deleteFile($lama->path); $lama->delete(); }
+        if ($this->formatTidakDiizinkan($request->file('file'))) {
+            return back()->with('error', 'Format MP4 dan MP3 tidak diizinkan.');
+        }
 
-        $ext    = strtolower($request->file('file')->getClientOriginalExtension());
-        $folder = 'dokumen/' . $user->id . '_' . Str::slug($user->name);
-        $path   = $request->file('file')->storeAs($folder, $jenis . '.' . $ext, 'local');
-
-        DokumenPeserta::create([
-            'user_id'   => $user->id,
-            'jenis'     => $jenis,
-            'path'      => $path,
-            'nama_file' => $request->file('file')->getClientOriginalName(),
-        ]);
+        if (!$this->simpanDokumen($request->file('file'), $user->id, $user->name, $jenis)) {
+            return back()->with('error', 'Dokumen gagal disimpan. Silakan coba unggah ulang.');
+        }
 
         return back()->with('success', 'Dokumen berhasil diupload.');
+    }
+
+    private function formatTidakDiizinkan(UploadedFile $file): bool
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $mime = strtolower((string) $file->getMimeType());
+
+        return in_array($extension, ['mp4', 'mp3'], true)
+            || in_array($mime, ['video/mp4', 'audio/mp4', 'audio/mpeg', 'audio/mp3', 'audio/x-mp3'], true);
+    }
+
+    private function simpanDokumen(UploadedFile $file, int $userId, string $userName, string $jenis): bool
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $folder = 'dokumen/' . $userId . '_' . Str::slug($userName);
+        $path = $file->storeAs($folder, $jenis . '_' . Str::uuid() . '.' . $extension, 'local');
+
+        if ($path === false) {
+            return false;
+        }
+
+        $dokumenLama = DokumenPeserta::where('user_id', $userId)->where('jenis', $jenis)->first();
+        $pathLama = $dokumenLama?->path;
+        $data = [
+            'path' => $path,
+            'nama_file' => $file->getClientOriginalName(),
+        ];
+
+        if ($dokumenLama) {
+            $dokumenLama->update($data);
+        } else {
+            DokumenPeserta::create($data + [
+                'user_id' => $userId,
+                'jenis' => $jenis,
+            ]);
+        }
+
+        if ($pathLama) {
+            $this->deleteFile($pathLama);
+        }
+
+        return true;
     }
 
     public function lihat(string $jenis)
@@ -165,6 +209,19 @@ class DokumenController extends Controller
         }
 
         return back()->with('error', 'Dokumen tidak ditemukan.');
+    }
+
+    private function jenisAktif(bool $sertifikatAktif): array
+    {
+        return array_values(array_filter(
+            self::JENIS_LIST,
+            fn (string $jenis) => $jenis !== 'sertifikat' || $sertifikatAktif
+        ));
+    }
+
+    private function sertifikatAktif(): bool
+    {
+        return (bool) (Pengaturan::ambil()->sertifikat_aktif ?? true);
     }
 
     // ── Helper: baca file — cek storage/app/private dulu ─────────────

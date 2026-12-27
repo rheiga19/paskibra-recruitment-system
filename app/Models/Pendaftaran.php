@@ -16,6 +16,9 @@ class Pendaftaran extends Model
         'tinggi_badan', 'berat_badan',
         'nama_sekolah', 'jenjang', 'kelas', 'nilai_rata',
         'nama_ortu', 'hp_ortu', 'hubungan_ortu', 'prestasi',
+        'nama_ayah', 'nama_ibu', 'nama_wali',
+        'nama_kontak', 'hubungan_kontak',
+        'kontak_dihubungi',
         'status', 'catatan_admin', 'is_lulus_final', 'nilai_akhir', 'tanggal_lulus_final',
     ];
 
@@ -25,6 +28,7 @@ class Pendaftaran extends Model
         'tanggal_lulus_final' => 'datetime',
         'nilai_rata'          => 'float',
         'nilai_akhir'         => 'float',
+        'kontak_dihubungi'    => 'array',
     ];
 
     public const STATUS = [

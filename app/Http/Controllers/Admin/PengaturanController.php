@@ -55,6 +55,21 @@ class PengaturanController extends Controller
             return back()->with('success', 'Informasi sistem berhasil disimpan.');
         }
 
+        if ($aksi === 'simpan_sertifikat') {
+            $data = $request->validate([
+                'sertifikat_aktif' => ['required', 'boolean'],
+            ]);
+
+            $pengaturan->update($data);
+
+            return back()->with(
+                'success',
+                $data['sertifikat_aktif']
+                    ? 'Sertifikat prestasi diaktifkan sebagai dokumen opsional.'
+                    : 'Sertifikat prestasi dinonaktifkan.'
+            );
+        }
+
         return back();
     }
 }

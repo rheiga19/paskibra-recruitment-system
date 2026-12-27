@@ -102,8 +102,30 @@
                         <td>{{ $pendaftaran->nama_sekolah }} &mdash; {{ $pendaftaran->jenjang }} Kelas {{ $pendaftaran->kelas }}</td></tr>
                     
                     <tr><td class="text-muted pl-3">Tinggi / Berat</td><td>{{ $pendaftaran->tinggi_badan }} cm / {{ $pendaftaran->berat_badan }} kg</td></tr>
-                    <tr><td class="text-muted pl-3">Orang Tua / Wali</td>
-                        <td>{{ $pendaftaran->nama_ortu }} ({{ $pendaftaran->hubungan_ortu }}) &mdash; {{ $pendaftaran->hp_ortu }}</td></tr>
+                    @if($pendaftaran->kontak_dihubungi)
+                        @foreach($pendaftaran->kontak_dihubungi as $kontak)
+                        <tr>
+                            <td class="text-muted pl-3">Orang yang bisa dihubungi</td>
+                            <td>
+                                {{ $kontak['nama'] ?? '-' }}
+                                @if(!empty($kontak['hubungan'])) ({{ $kontak['hubungan'] }}) @endif
+                                <br><small>Telepon: {{ $kontak['telepon'] ?? 'Tidak diisi' }}</small>
+                            </td>
+                        </tr>
+                        @endforeach
+                    @elseif($pendaftaran->nama_kontak || $pendaftaran->nama_ortu || $pendaftaran->nama_ayah || $pendaftaran->nama_ibu || $pendaftaran->nama_wali)
+                    <tr><td class="text-muted pl-3">Orang yang bisa dihubungi</td>
+                        <td>{{ $pendaftaran->nama_kontak ?? $pendaftaran->nama_ortu ?? '-' }}
+                            ({{ $pendaftaran->hubungan_kontak ?? $pendaftaran->hubungan_ortu ?? '-' }})
+                            <br><small>Telepon: {{ $pendaftaran->hp_ortu ?? 'Tidak diisi' }}</small>
+                        </td></tr>
+                    @if(!$pendaftaran->nama_kontak && !$pendaftaran->nama_ortu)
+                    <tr><td class="text-muted pl-3">Data biodata lama</td>
+                        <td>Ayah: {{ $pendaftaran->nama_ayah ?? '-' }}; Ibu: {{ $pendaftaran->nama_ibu ?? '-' }}; Wali: {{ $pendaftaran->nama_wali ?? '-' }}</td></tr>
+                    @endif
+                    @else
+                    <tr><td class="text-muted pl-3">Orang yang bisa dihubungi</td><td>Tidak diisi</td></tr>
+                    @endif
                     @if($pendaftaran->prestasi)
                     <tr><td class="text-muted pl-3">Prestasi</td><td>{{ $pendaftaran->prestasi }}</td></tr>
                     @endif
@@ -119,9 +141,12 @@
             <div class="card-body">
                 @foreach($jenisList as $key => $label)
                 @php $dok = $pendaftaran->dokumen->firstWhere('jenis', $key); @endphp
-                <span class="dok-chip {{ $dok ? 'dok-ok' : 'dok-no' }}">
-                    <i class="fas fa-{{ $dok ? 'check-circle' : 'times-circle' }}"></i>
+                <span class="dok-chip {{ $dok ? 'dok-ok' : ($key === 'sertifikat' ? '' : 'dok-no') }}">
+                    <i class="fas fa-{{ $dok ? 'check-circle' : ($key === 'sertifikat' ? 'minus-circle' : 'times-circle') }}"></i>
                     {{ $label }}
+                    @if(!$dok && $key === 'sertifikat')
+                        <small>Belum diunggah</small>
+                    @endif
                 </span>
                 @endforeach
                 <div class="mt-3">

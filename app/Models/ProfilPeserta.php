@@ -10,6 +10,7 @@ class ProfilPeserta extends Model
 
     protected $fillable = [
         'user_id',
+        'nama_lengkap',
         'nik',
         'tempat_lahir',
         'tanggal_lahir',
@@ -31,6 +32,12 @@ class ProfilPeserta extends Model
         'kelas',
         'nilai_rata',
         'nama_ortu',
+        'nama_ayah',
+        'nama_ibu',
+        'nama_wali',
+        'nama_kontak',
+        'hubungan_kontak',
+        'kontak_dihubungi',
         'hp_ortu',
         'hubungan_ortu',
         'prestasi',
@@ -43,6 +50,7 @@ class ProfilPeserta extends Model
         'nilai_rata'        => 'float',
         'tinggi_badan'      => 'integer',
         'berat_badan'       => 'integer',
+        'kontak_dihubungi'  => 'array',
     ];
 
     // ─── Relasi ───────────────────────────────────────────────────
@@ -59,10 +67,9 @@ class ProfilPeserta extends Model
     public function cekKelengkapan(): bool
     {
         $wajib = [
-            'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin',
+            'nama_lengkap', 'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin',
             'no_hp', 'alamat_lengkap', 'tinggi_badan', 'berat_badan',
             'nama_sekolah', 'jenjang', 'kelas', 'nilai_rata',
-            'nama_ortu', 'hp_ortu', 'hubungan_ortu',
         ];
 
         foreach ($wajib as $field) {
@@ -78,12 +85,11 @@ class ProfilPeserta extends Model
     public function persentaseKelengkapan(): int
     {
         $semua = [
-            'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin',
+            'nama_lengkap', 'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin',
             'no_hp', 'alamat_lengkap',
             'provinsi_nama', 'kabupaten_nama', 'kecamatan_nama', 'desa_nama',
             'tinggi_badan', 'berat_badan',
             'nama_sekolah', 'jenjang', 'kelas', 'nilai_rata',
-            'nama_ortu', 'hp_ortu', 'hubungan_ortu',
         ];
 
         $terisi = collect($semua)->filter(fn($f) => !empty($this->$f))->count();

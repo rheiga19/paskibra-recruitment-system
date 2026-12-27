@@ -403,20 +403,6 @@
   </div>
 </section>
 
-{{-- CTA BANNER --}}
-<div class="cta-banner">
-  <h2>SIAP MENGHARUMKAN NAMA COMPRENG?</h2>
-  <p>Jadilah bagian dari generasi penerus kebanggaan Kecamatan Compreng. Daftarkan diri sekarang sebelum pendaftaran ditutup.</p>
-  <div class="cta-actions">
-    @auth
-      <a href="#" class="btn-hero-primary">Daftar Sekarang <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-    @else
-      <a href="{{ route('register') }}" class="btn-hero-primary">Daftar Sekarang <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-    @endauth
-    <a href="{{ route('pengumuman') }}" class="btn-hero-secondary">Lihat Pengumuman</a>
-  </div>
-</div>
-
 @include('home.footer')
 
 <style>

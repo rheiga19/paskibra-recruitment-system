@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Biodata Diri')
+@section('title', 'Biodata Pendaftaran')
 
 @section('content')
 <div class="section-header">
-    <h1>Biodata Diri</h1>
+    <h1>Biodata Pendaftaran</h1>
     <div class="section-header-breadcrumb">
         <div class="breadcrumb-item"><a href="{{ route('peserta.dashboard') }}">Dashboard</a></div>
-        <div class="breadcrumb-item active">Biodata</div>
+        <div class="breadcrumb-item active">Biodata Pendaftaran</div>
     </div>
 </div>
 
@@ -16,6 +16,8 @@
     <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
 </div>
 @endif
+
+<p class="text-muted mb-4">Formulir ini berisi data resmi yang digunakan untuk proses pendaftaran. Nama akun dan foto profil dapat diubah terpisah di <a href="{{ route('profile.edit') }}">Profil Akun</a>.</p>
 
 {{-- Cek apakah sudah mendaftar --}}
 @php
@@ -81,7 +83,7 @@
                     <label>Nama Lengkap <span class="text-danger">*</span></label>
                     <input type="text" name="nama_lengkap"
                            class="form-control @error('nama_lengkap') is-invalid @enderror"
-                           value="{{ old('nama_lengkap', auth()->user()->name) }}"
+                           value="{{ old('nama_lengkap', $profil->nama_lengkap) }}"
                            {{ $sudahMendaftar ? 'disabled' : 'required' }}>
                     @error('nama_lengkap')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
@@ -242,48 +244,88 @@
     </div>
 </div>
 
-{{-- Data Orang Tua --}}
+{{-- Data Orang yang Bisa Dihubungi --}}
 <div class="card">
     <div class="card-header">
-        <h4><i class="fas fa-users mr-2 text-primary"></i>Data Orang Tua / Wali</h4>
+        <h4><i class="fas fa-users mr-2 text-primary"></i>Data Orang yang Bisa Dihubungi</h4>
     </div>
     <div class="card-body">
-        <div class="row">
-            <div class="col-md-5">
-                <div class="form-group">
-                    <label>Nama Orang Tua / Wali <span class="text-danger">*</span></label>
-                    <input type="text" name="nama_ortu"
-                           class="form-control @error('nama_ortu') is-invalid @enderror"
-                           value="{{ old('nama_ortu', $profil->nama_ortu) }}"
-                           {{ $sudahMendaftar ? 'disabled' : 'required' }}>
-                    @error('nama_ortu')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <p class="text-muted">Tambahkan sampai 4 orang yang dapat dihubungi. Semua data bersifat opsional.</p>
+        @php
+            $daftarKontak = old('kontak_dihubungi', $profil->kontak_dihubungi ?? []);
+            $daftarKontak = is_array($daftarKontak) ? array_values($daftarKontak) : [];
+            if ($daftarKontak === []) {
+                $daftarKontak = [['nama' => '', 'hubungan' => '', 'telepon' => '']];
+            }
+        @endphp
+
+        <div id="kontak-dihubungi-list">
+            @foreach($daftarKontak as $index => $kontak)
+            <div class="card bg-light mb-3 kontak-dihubungi-item">
+                <div class="card-body">
+                    <h6 class="mb-3">Orang yang bisa dihubungi</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Nama lengkap <small class="text-muted">(opsional)</small></label>
+                                <input type="text" name="kontak_dihubungi[{{ $index }}][nama]"
+                                       class="form-control @error("kontak_dihubungi.$index.nama") is-invalid @enderror"
+                                       value="{{ $kontak['nama'] ?? '' }}" maxlength="100"
+                                       {{ $sudahMendaftar ? 'disabled' : '' }}>
+                                @error("kontak_dihubungi.$index.nama")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Hubungan <small class="text-muted">(opsional)</small></label>
+                                <select name="kontak_dihubungi[{{ $index }}][hubungan]"
+                                        class="form-control @error("kontak_dihubungi.$index.hubungan") is-invalid @enderror"
+                                        {{ $sudahMendaftar ? 'disabled' : '' }}>
+                                    <option value="">Pilih hubungan</option>
+                                    @foreach(['Ayah', 'Ibu', 'Wali', 'Kakak'] as $hubungan)
+                                    <option value="{{ $hubungan }}" {{ ($kontak['hubungan'] ?? '') === $hubungan ? 'selected' : '' }}>{{ $hubungan }}</option>
+                                    @endforeach
+                                </select>
+                                @error("kontak_dihubungi.$index.hubungan")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Nomor telepon <small class="text-muted">(opsional)</small></label>
+                                <input type="text" name="kontak_dihubungi[{{ $index }}][telepon]"
+                                       class="form-control @error("kontak_dihubungi.$index.telepon") is-invalid @enderror"
+                                       value="{{ $kontak['telepon'] ?? '' }}" maxlength="15"
+                                       {{ $sudahMendaftar ? 'disabled' : '' }}>
+                                @error("kontak_dihubungi.$index.telepon")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                    </div>
+                    @unless($sudahMendaftar)
+                    <button type="button" class="btn btn-sm btn-outline-danger hapus-kontak">
+                        <i class="fas fa-times mr-1"></i> Hapus data ini
+                    </button>
+                    @endunless
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>No. HP Orang Tua <span class="text-danger">*</span></label>
-                    <input type="text" name="hp_ortu"
-                           class="form-control @error('hp_ortu') is-invalid @enderror"
-                           value="{{ old('hp_ortu', $profil->hp_ortu) }}"
-                           {{ $sudahMendaftar ? 'disabled' : 'required' }}>
-                    @error('hp_ortu')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>Hubungan <span class="text-danger">*</span></label>
-                    <select name="hubungan_ortu"
-                            class="form-control @error('hubungan_ortu') is-invalid @enderror"
-                            {{ $sudahMendaftar ? 'disabled' : 'required' }}>
-                        <option value="">Pilih...</option>
-                        @foreach(['Ayah','Ibu','Wali'] as $h)
-                        <option value="{{ $h }}" {{ old('hubungan_ortu', $profil->hubungan_ortu) == $h ? 'selected' : '' }}>{{ $h }}</option>
-                        @endforeach
-                    </select>
-                    @error('hubungan_ortu')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-            </div>
+            @endforeach
         </div>
+
+        @error('kontak_dihubungi')<div class="text-danger mb-2">{{ $message }}</div>@enderror
+
+        @unless($sudahMendaftar)
+        <button type="button" id="tambah-kontak" class="btn btn-sm btn-outline-primary">
+            <i class="fas fa-plus mr-1"></i> Tambah orang yang bisa dihubungi
+        </button>
+        @endunless
+
+        @if(!$profil->kontak_dihubungi && ($profil->nama_ayah || $profil->nama_ibu || $profil->nama_wali))
+            <small class="form-text text-muted mt-3">
+                Data biodata lama: Ayah {{ $profil->nama_ayah ?? '-' }},
+                Ibu {{ $profil->nama_ibu ?? '-' }},
+                Wali {{ $profil->nama_wali ?? '-' }}.
+                Silakan pilih orang yang ingin dimasukkan ke data kontak di atas.
+            </small>
+        @endif
     </div>
 </div>
 
@@ -303,4 +345,79 @@
 </div>
 
 </form>
+
+@unless($sudahMendaftar)
+<template id="kontak-dihubungi-template">
+    <div class="card bg-light mb-3 kontak-dihubungi-item">
+        <div class="card-body">
+            <h6 class="mb-3">Orang yang bisa dihubungi</h6>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>Nama lengkap <small class="text-muted">(opsional)</small></label>
+                        <input type="text" name="kontak_dihubungi[__INDEX__][nama]" class="form-control" maxlength="100">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>Hubungan <small class="text-muted">(opsional)</small></label>
+                        <select name="kontak_dihubungi[__INDEX__][hubungan]" class="form-control">
+                            <option value="">Pilih hubungan</option>
+                            <option value="Ayah">Ayah</option>
+                            <option value="Ibu">Ibu</option>
+                            <option value="Wali">Wali</option>
+                            <option value="Kakak">Kakak</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label>Nomor telepon <small class="text-muted">(opsional)</small></label>
+                        <input type="text" name="kontak_dihubungi[__INDEX__][telepon]" class="form-control" maxlength="15">
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger hapus-kontak">
+                <i class="fas fa-times mr-1"></i> Hapus data ini
+            </button>
+        </div>
+    </div>
+</template>
+
+@push('js')
+<script>
+    (function () {
+        const list = document.getElementById('kontak-dihubungi-list');
+        const template = document.getElementById('kontak-dihubungi-template');
+        const addButton = document.getElementById('tambah-kontak');
+        let nextIndex = list ? list.children.length : 0;
+
+        if (!list || !template || !addButton) return;
+
+        function refreshAddButton() {
+            addButton.disabled = list.querySelectorAll('.kontak-dihubungi-item').length >= 4;
+        }
+
+        addButton.addEventListener('click', function () {
+            if (list.querySelectorAll('.kontak-dihubungi-item').length >= 4) return;
+
+            const item = template.content.firstElementChild.cloneNode(true);
+            item.innerHTML = item.innerHTML.replace(/__INDEX__/g, String(nextIndex++));
+            list.appendChild(item);
+            refreshAddButton();
+        });
+
+        list.addEventListener('click', function (event) {
+            const removeButton = event.target.closest('.hapus-kontak');
+            if (!removeButton) return;
+
+            removeButton.closest('.kontak-dihubungi-item').remove();
+            refreshAddButton();
+        });
+
+        refreshAddButton();
+    })();
+</script>
+@endpush
+@endunless
 @endsection
