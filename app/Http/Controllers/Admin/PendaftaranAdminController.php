@@ -39,7 +39,13 @@ class PendaftaranAdminController extends Controller
 
     public function show(Pendaftaran $pendaftaran)
     {
-        $pendaftaran->load(['user', 'rekrutmen', 'dokumen', 'hasilSeleksi.tahap']);
+        $pendaftaran->load([
+            'user',
+            'rekrutmen',
+            'dokumen',
+            'hasilSeleksi' => fn($q) => $q->whereHas('tahap', fn($t) => $t->tahapPenilaian()),
+            'hasilSeleksi.tahap',
+        ]);
         return view('admin.pendaftaran.show', compact('pendaftaran'));
     }
 
@@ -50,17 +56,16 @@ class PendaftaranAdminController extends Controller
             'catatan_admin'  => 'nullable|string|max:1000',
         ]);
 
+        $isLulusFinal = $request->status === 'lulus';
+
         $pendaftaran->update([
             'status'        => $request->status,
             'catatan_admin' => $request->catatan_admin,
+            'is_lulus_final' => $isLulusFinal,
+            'tanggal_lulus_final' => $isLulusFinal
+                ? ($pendaftaran->tanggal_lulus_final ?? now())
+                : null,
         ]);
-
-        if ($request->status === 'lulus') {
-            $pendaftaran->update([
-                'is_lulus_final'      => true,
-                'tanggal_lulus_final' => now(),
-            ]);
-        }
 
         return back()->with('success', 'Status pendaftaran berhasil diperbarui.');
     }

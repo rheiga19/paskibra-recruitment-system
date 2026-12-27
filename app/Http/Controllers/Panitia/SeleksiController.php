@@ -17,15 +17,23 @@ class SeleksiController extends Controller
         $rekrutmenId    = $request->get('rekrutmen_id', $rekrutmenAktif?->id);
         $rekrutmenList  = Rekrutmen::orderByDesc('tahun')->get();
 
-        $tahapList  = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)->orderBy('urutan')->get();
+        $tahapList = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)
+            ->tahapPenilaian()
+            ->withCount(['hasilSeleksi as jumlah_dinilai' => fn($q) => $q
+                ->whereNotNull('nilai_total')
+                ->whereHas('pendaftaran', fn($p) => $p->dapatDinilai()),
+            ])
+            ->orderBy('urutan')
+            ->get();
         $tahapAktif = $request->filled('tahap_id')
-            ? SeleksiTahap::find($request->tahap_id)
+            ? $tahapList->firstWhere('id', (int) $request->tahap_id)
             : $tahapList->first();
+        $tahapAktif ??= $tahapList->first();
 
         $tahapId = $tahapAktif?->id;
 
         $query = Pendaftaran::where('rekrutmen_id', $rekrutmenId)
-            ->where('status', '!=', 'menunggu')
+            ->dapatDinilai()
             ->with(['hasilSeleksi' => fn($q) => $q->where('seleksi_tahap_id', $tahapId)])
             ->latest();
 
@@ -49,9 +57,12 @@ class SeleksiController extends Controller
 
         $pendaftaran  = $query->paginate(15)->withQueryString();
         $totalPeserta = Pendaftaran::where('rekrutmen_id', $rekrutmenId)
-            ->where('status', '!=', 'menunggu')->count();
+            ->dapatDinilai()->count();
         $sudah        = $tahapAktif
-            ? SeleksiHasil::where('seleksi_tahap_id', $tahapAktif->id)->whereNotNull('nilai_total')->count()
+            ? SeleksiHasil::where('seleksi_tahap_id', $tahapAktif->id)
+                ->whereNotNull('nilai_total')
+                ->whereHas('pendaftaran', fn($q) => $q->dapatDinilai())
+                ->count()
             : 0;
 
         return view('panitia.seleksi.index', [
@@ -64,13 +75,18 @@ class SeleksiController extends Controller
             'belumDinilai'  => $totalPeserta - $sudah,
             'sudahDinilai'  => $sudah,
             'lolosSeleksi'  => $tahapAktif
-                ? SeleksiHasil::where('seleksi_tahap_id', $tahapAktif->id)->where('status', 'lolos')->count()
+                ? SeleksiHasil::where('seleksi_tahap_id', $tahapAktif->id)
+                    ->where('status', 'lolos')
+                    ->whereHas('pendaftaran', fn($q) => $q->dapatDinilai())
+                    ->count()
                 : 0,
         ]);
     }
 
     public function input(Pendaftaran $pendaftaran, SeleksiTahap $tahap)
     {
+        $this->ensureCanScore($pendaftaran, $tahap);
+
         $hasil = SeleksiHasil::firstOrNew([
             'pendaftaran_id'   => $pendaftaran->id,
             'seleksi_tahap_id' => $tahap->id,
@@ -81,53 +97,63 @@ class SeleksiController extends Controller
 
     public function simpan(Request $request, Pendaftaran $pendaftaran, SeleksiTahap $tahap)
     {
-        $request->validate([
-            'nilai_pancasila' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'nilai_tiu'       => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'nilai_pbb'       => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'nilai_fisik'     => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'nilai_wawancara' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        $this->ensureCanScore($pendaftaran, $tahap);
+
+        $komponen = $tahap->komponen_penilaian;
+        $keys = array_column($komponen, 'key');
+        $rules = [
+            'nilai_komponen' => ['required', 'array:' . implode(',', $keys)],
             'catatan'         => ['nullable', 'string', 'max:500'],
-        ]);
+        ];
+        foreach ($keys as $key) {
+            $rules["nilai_komponen.$key"] = ['required', 'in:A,B,C,D,E'];
+        }
+        $data = $request->validate($rules);
 
-        $nilaiArr = collect([
-            $request->nilai_pancasila,
-            $request->nilai_tiu,
-            $request->nilai_pbb,
-            $request->nilai_fisik,
-            $request->nilai_wawancara,
-        ])->filter(fn($v) => !is_null($v));
-
-        $nilaiTotal = $nilaiArr->count()
-            ? round($nilaiArr->sum() / $nilaiArr->count(), 2)
-            : null;
-
+        $nilaiKomponen = $data['nilai_komponen'];
+        $nilaiTotal = round(array_sum(array_map(
+            fn($grade) => SeleksiHasil::GRADE_VALUES[$grade],
+            $nilaiKomponen
+        )) / count($nilaiKomponen), 2);
         $kkm    = $tahap->passing_grade ?? 70;
-        $status = $nilaiTotal !== null
-            ? ($nilaiTotal >= $kkm ? 'lolos' : 'tidak_lolos')
-            : 'pending';
+        $status = $nilaiTotal >= $kkm ? 'lolos' : 'tidak_lolos';
 
         SeleksiHasil::updateOrCreate(
             ['pendaftaran_id' => $pendaftaran->id, 'seleksi_tahap_id' => $tahap->id],
             [
-                'nilai_pancasila' => $request->nilai_pancasila,
-                'nilai_tiu'       => $request->nilai_tiu,
-                'nilai_pbb'       => $request->nilai_pbb,
-                'nilai_fisik'     => $request->nilai_fisik,
-                'nilai_wawancara' => $request->nilai_wawancara,
+                'nilai_komponen' => $nilaiKomponen,
+                'nilai_pancasila' => null,
+                'nilai_tiu'       => null,
+                'nilai_pbb'       => null,
+                'nilai_fisik'     => null,
+                'nilai_wawancara' => null,
                 'nilai_total'     => $nilaiTotal,
                 'status'          => $status,
-                'catatan'         => $request->catatan,
+                'catatan'         => $data['catatan'] ?? null,
                 'dinilai_oleh'    => auth()->id(),
             ]
         );
 
-        $rataRata = SeleksiHasil::where('pendaftaran_id', $pendaftaran->id)->avg('nilai_total');
-        $pendaftaran->update(['nilai_akhir' => round($rataRata, 2)]);
+        $pendaftaran->perbaruiKelulusanDariRataRata($pendaftaran->hitungNilaiAkhirSeleksi());
+        $pendaftaran->rekrutmen?->sembunyikanHasilAkhir();
 
         return redirect()->route('panitia.seleksi.index', [
             'rekrutmen_id' => $pendaftaran->rekrutmen_id,
             'tahap_id'     => $tahap->id,
         ])->with('success', "Nilai {$pendaftaran->nama_lengkap} berhasil disimpan.");
+    }
+
+    private function ensureCanScore(Pendaftaran $pendaftaran, SeleksiTahap $tahap): void
+    {
+        abort_unless(
+            $pendaftaran->status === 'diverifikasi' || $pendaftaran->nilai_akhir !== null,
+            403,
+            'Peserta harus lolos administrasi sebelum dinilai.'
+        );
+        abort_unless(
+            (int) $tahap->rekrutmen_id === (int) $pendaftaran->rekrutmen_id
+                && !$tahap->isTahapAdministrasi(),
+            404
+        );
     }
 }

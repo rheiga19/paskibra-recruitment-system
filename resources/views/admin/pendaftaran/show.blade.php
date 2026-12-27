@@ -20,12 +20,11 @@
 
 @php
 $jenisList = [
-    'foto_4x6'        => 'Foto 4×6',
-    'ktp_pelajar'     => 'KTP / Kartu Pelajar',
-    'akta_kelahiran'  => 'Akta Kelahiran',
-    'rapor'           => 'Rapor',
-    'surat_sehat'     => 'Surat Keterangan Sehat',
-    'surat_izin_ortu' => 'Surat Izin Orang Tua',
+    'foto_4x6'          => 'Foto 4×6',
+    'sertifikat'        => 'Sertifikat Prestasi (Opsional)',
+    'surat_sehat'       => 'Surat Keterangan Sehat',
+    'surat_rekomendasi' => 'Surat Rekomendasi Kepala Sekolah',
+    'surat_izin_ortu'   => 'Surat Izin Orang Tua',
 ];
 
 $dokumenMap = $pendaftaran->dokumen
@@ -72,11 +71,30 @@ $dokumenMap = $pendaftaran->dokumen
                     <tr><td class="text-muted pl-3">TB / BB</td><td>{{ $pendaftaran->tinggi_badan }} cm / {{ $pendaftaran->berat_badan }} kg</td></tr>
                     <tr><td class="text-muted pl-3">Sekolah</td><td>{{ $pendaftaran->nama_sekolah }}</td></tr>
                     <tr><td class="text-muted pl-3">Jenjang</td><td>{{ $pendaftaran->jenjang }} Kelas {{ $pendaftaran->kelas }}</td></tr>
-                    <tr>
-                        <td class="text-muted pl-3">Orang Tua</td>
-                        <td>{{ $pendaftaran->nama_ortu }} ({{ $pendaftaran->hubungan_ortu }})
-                            <br><small>{{ $pendaftaran->hp_ortu }}</small></td>
-                    </tr>
+                    @if($pendaftaran->kontak_dihubungi)
+                        @foreach($pendaftaran->kontak_dihubungi as $kontak)
+                        <tr>
+                            <td class="text-muted pl-3">Orang yang bisa dihubungi</td>
+                            <td>
+                                {{ $kontak['nama'] ?? '-' }}
+                                @if(!empty($kontak['hubungan'])) ({{ $kontak['hubungan'] }}) @endif
+                                <br><small>Telepon: {{ $kontak['telepon'] ?? 'Tidak diisi' }}</small>
+                            </td>
+                        </tr>
+                        @endforeach
+                    @elseif($pendaftaran->nama_kontak || $pendaftaran->nama_ortu || $pendaftaran->nama_ayah || $pendaftaran->nama_ibu || $pendaftaran->nama_wali)
+                    <tr><td class="text-muted pl-3">Orang yang bisa dihubungi</td>
+                        <td>{{ $pendaftaran->nama_kontak ?? $pendaftaran->nama_ortu ?? '-' }}
+                            ({{ $pendaftaran->hubungan_kontak ?? $pendaftaran->hubungan_ortu ?? '-' }})
+                            <br><small>Telepon: {{ $pendaftaran->hp_ortu ?? 'Tidak diisi' }}</small>
+                        </td></tr>
+                    @if(!$pendaftaran->nama_kontak && !$pendaftaran->nama_ortu)
+                    <tr><td class="text-muted pl-3">Data biodata lama</td>
+                        <td>Ayah: {{ $pendaftaran->nama_ayah ?? '-' }}; Ibu: {{ $pendaftaran->nama_ibu ?? '-' }}; Wali: {{ $pendaftaran->nama_wali ?? '-' }}</td></tr>
+                    @endif
+                    @else
+                    <tr><td class="text-muted pl-3">Orang yang bisa dihubungi</td><td>Tidak diisi</td></tr>
+                    @endif
                 </table>
             </div>
         </div>
@@ -89,10 +107,13 @@ $dokumenMap = $pendaftaran->dokumen
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush">
                     @foreach($jenisList as $key => $label)
-                    @php $dok = $dokumenMap->get($key); @endphp
+                    @php
+                        $dok = $dokumenMap->get($key);
+                        $opsional = $key === 'sertifikat';
+                    @endphp
                     <li class="list-group-item d-flex justify-content-between align-items-center py-2">
                         <div class="d-flex align-items-center">
-                            <i class="fas fa-{{ $dok ? 'check-circle text-success' : 'times-circle text-danger' }} mr-2"></i>
+                            <i class="fas fa-{{ $dok ? 'check-circle text-success' : ($opsional ? 'minus-circle text-muted' : 'times-circle text-danger') }} mr-2"></i>
                             <span style="font-size:13px;">{{ $label }}</span>
                         </div>
                         @if($dok)
@@ -102,11 +123,11 @@ $dokumenMap = $pendaftaran->dokumen
                                target="_blank"
                                class="btn btn-sm btn-outline-primary"
                                style="font-size:11px;">
-                                <i class="fas fa-{{ in_array($ext, ['jpg','jpeg','png','webp']) ? 'image' : 'file-pdf' }} mr-1"></i>
+                                <i class="fas fa-{{ in_array($ext, ['jpg','jpeg','png','gif','webp','bmp']) ? 'image' : 'file-alt' }} mr-1"></i>
                                 Lihat
                             </a>
                         @else
-                            <span class="badge badge-light text-muted">Tidak Ada</span>
+                            <span class="badge badge-light text-muted">{{ $opsional ? 'Opsional' : 'Tidak Ada' }}</span>
                         @endif
                     </li>
                     @endforeach
@@ -177,12 +198,8 @@ $dokumenMap = $pendaftaran->dokumen
                         <thead>
                             <tr>
                                 <th>Tahap</th>
-                                <th>Pancasila</th>
-                                <th>TIU</th>
-                                <th>PBB</th>
-                                <th>Fisik</th>
-                                <th>Wawancara</th>
-                                <th>Total</th>
+                                <th>Komponen</th>
+                                <th>Nilai Tahap</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -190,12 +207,21 @@ $dokumenMap = $pendaftaran->dokumen
                             @foreach($pendaftaran->hasilSeleksi as $h)
                             <tr>
                                 <td>{{ optional($h->tahap)->nama ?? '-' }}</td>
-                                <td>{{ $h->nilai_pancasila ?? '-' }}</td>
-                                <td>{{ $h->nilai_tiu ?? '-' }}</td>
-                                <td>{{ $h->nilai_pbb ?? '-' }}</td>
-                                <td>{{ $h->nilai_fisik ?? '-' }}</td>
-                                <td>{{ $h->nilai_wawancara ?? '-' }}</td>
-                                <td><strong>{{ $h->nilai_total ?? '-' }}</strong></td>
+                                <td>
+                                    @forelse($h->tahap?->komponen_penilaian ?? [] as $komponen)
+                                        <span class="badge badge-light">
+                                            {{ $komponen['label'] }}: {{ data_get($h->nilai_komponen, $komponen['key'], '-') }}
+                                        </span>
+                                    @empty
+                                        —
+                                    @endforelse
+                                </td>
+                                <td>
+                                    <strong>{{ $h->nilai_total_huruf ?? '-' }}</strong>
+                                    @if($h->nilai_total !== null)
+                                    <small class="text-muted">({{ number_format($h->nilai_total, 0) }})</small>
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge badge-{{ $h->status === 'lolos' ? 'success' : ($h->status === 'pending' ? 'warning' : 'danger') }}">
                                         {{ $h->status }}

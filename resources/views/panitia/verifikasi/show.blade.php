@@ -97,23 +97,23 @@
             <div class="card-body">
                 @php
                     $dokList = [
-                        'foto_4x6'        => 'Pas Foto 4×6',
-                        'ktp_pelajar'     => 'Kartu Pelajar / KTP',
-                        'akta_kelahiran'  => 'Akta Kelahiran',
-                        'rapor'           => 'Rapor',
-                        'surat_sehat'     => 'Surat Sehat',
-                        'surat_izin_ortu' => 'Surat Izin Ortu',
+                        'foto_4x6'          => 'Pas Foto 4×6',
+                        'sertifikat'        => 'Sertifikat Prestasi (Opsional)',
+                        'surat_sehat'       => 'Surat Keterangan Sehat',
+                        'surat_rekomendasi' => 'Surat Rekomendasi Kepala Sekolah',
+                        'surat_izin_ortu'   => 'Surat Izin Orang Tua',
                     ];
                 @endphp
                 <div class="row">
                     @foreach($dokList as $jenis => $label)
                     @php
                         $dok     = $dokumen->get($jenis) ?? null;
+                        $opsional = $jenis === 'sertifikat';
                         // PERBAIKAN: file disimpan private, wajib lewat route controller
                         // bukan asset('storage/...') yang hanya bisa baca disk public
                         $fileUrl = $dok ? route('panitia.dokumen.lihat', $dok) : null;
                         $isImage = $dok
-                            ? in_array(strtolower(pathinfo($dok->nama_file, PATHINFO_EXTENSION)), ['jpg','jpeg','png','webp'])
+                            ? in_array(strtolower(pathinfo($dok->nama_file, PATHINFO_EXTENSION)), ['jpg','jpeg','png','gif','webp','bmp'])
                             : false;
                     @endphp
                     <div class="col-6 col-md-4 mb-3">
@@ -132,7 +132,7 @@
                                 @else
                                     <a href="{{ $fileUrl }}" target="_blank"
                                        class="btn btn-sm btn-outline-danger mt-2">
-                                        <i class="fas fa-file-pdf mr-1"></i> Lihat PDF
+                                        <i class="fas fa-file-alt mr-1"></i> Lihat File
                                     </a>
                                 @endif
                                 <div class="mt-1">
@@ -142,10 +142,12 @@
                                 </div>
                             @else
                                 <div class="mt-3">
-                                    <i class="fas fa-times-circle fa-2x text-danger"></i>
+                                    <i class="fas fa-{{ $opsional ? 'minus-circle text-muted' : 'times-circle text-danger' }} fa-2x"></i>
                                 </div>
                                 <div class="mt-1">
-                                    <span class="badge badge-danger">Tidak Ada</span>
+                                    <span class="badge badge-{{ $opsional ? 'light text-muted' : 'danger' }}">
+                                        {{ $opsional ? 'Opsional' : 'Tidak Ada' }}
+                                    </span>
                                 </div>
                             @endif
                         </div>

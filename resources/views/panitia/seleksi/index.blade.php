@@ -10,6 +10,11 @@
     </div>
 </div>
 
+<div class="alert alert-info">
+    Seleksi administrasi dilakukan melalui verifikasi pendaftaran. Daftar di bawah hanya berisi peserta yang sudah
+    <strong>lolos administrasi</strong>. Pilih tahap, lalu masukkan satu nilai total (0–100) untuk setiap peserta.
+</div>
+
 {{-- ── STAT ── --}}
 <div class="row">
     <div class="col-6 col-lg-3">
@@ -77,8 +82,10 @@
     <a href="{{ route('panitia.seleksi.index', ['rekrutmen_id' => $rekrutmenId, 'tahap_id' => $t->id]) }}"
        class="btn btn-sm btn-{{ $tahap?->id == $t->id ? 'primary' : 'outline-primary' }}"
        style="border-radius:100px;">
-        {{ $t->urutan }}. {{ $t->nama }}
-        <span class="ml-1" style="opacity:.7;font-size:10px;">KKM {{ $t->passing_grade ?? 70 }}</span>
+        {{ $loop->iteration }}. {{ $t->nama }}
+        <span class="ml-1" style="opacity:.7;font-size:10px;">
+            KKM {{ $t->passing_grade ?? 70 }} · {{ $t->jumlah_dinilai }}/{{ $totalPeserta }} dinilai
+        </span>
     </a>
     @endforeach
 </div>
@@ -177,7 +184,8 @@
                         <td>
                             @if($sudahNilai)
                                 <strong class="{{ $hasil->status === 'lolos' ? 'text-success' : 'text-danger' }}">
-                                    {{ number_format($hasil->nilai_total, 2) }}
+                                    {{ $hasil->nilai_total_huruf }}
+                                    <small>({{ number_format($hasil->nilai_total, 0) }})</small>
                                 </strong>
                             @else
                                 <span class="text-muted">–</span>
@@ -206,7 +214,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">Tidak ada peserta</td>
+                        <td colspan="7" class="text-center text-muted py-4">Belum ada peserta yang lolos administrasi</td>
                     </tr>
                     @endforelse
                 </tbody>

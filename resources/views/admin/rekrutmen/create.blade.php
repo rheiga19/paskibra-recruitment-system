@@ -106,14 +106,17 @@
             <div class="card-header"><h4>Info</h4></div>
             <div class="card-body">
                 <p class="text-muted" style="font-size:.9rem">
-                    Setelah rekrutmen dibuat, sistem akan otomatis membuat <strong>3 tahap seleksi default</strong>:
+                    Setelah rekrutmen dibuat, sistem akan otomatis membuat <strong>4 tahap penilaian</strong>:
                 </p>
                 <ul class="text-muted" style="font-size:.9rem">
-                    <li>Seleksi Administrasi</li>
-                    <li>Seleksi Fisik & PBB</li>
-                    <li>Wawancara & TIU</li>
+                    <li>Tes Kebangsaan</li>
+                    <li>Tes PBB</li>
+                    <li>Tes Fisik: Push Up, Lari, dan Sit Up</li>
+                    <li>Wawancara</li>
                 </ul>
-                <p class="text-muted" style="font-size:.9rem">Tahap dapat diedit setelah rekrutmen dibuat.</p>
+                <p class="text-muted" style="font-size:.9rem">
+                    Seleksi administrasi dilakukan terpisah melalui verifikasi pendaftaran. Tahap penilaian dapat ditambah setelah rekrutmen dibuat.
+                </p>
             </div>
         </div>
     </div>

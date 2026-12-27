@@ -6,43 +6,47 @@
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+@page { size: 6in 4in; margin: 0; }
+
 body {
     font-family: 'Times New Roman', Times, serif;
-    padding: 10mm 12mm;
+    width: 152.4mm;
+    min-height: 101.6mm;
+    padding: 6mm 8mm;
     position: relative;
-    min-height: 100%;
 }
 
 /* HEADER */
-.header { width: 100%; border-bottom: 2px solid #000; margin-bottom: 10px; }
+.header { width: 100%; border-bottom: 1px solid #000; margin-bottom: 6px; }
 .header td { vertical-align: middle; padding-bottom: 6px; }
-.header img { width: 16mm; height: 16mm; }
-.title { font-size: 13pt; font-weight: bold; }
-.subtitle { font-size: 10pt; font-weight: bold; }
+.header img { width: 12mm; height: 12mm; }
+.title { font-size: 11pt; font-weight: bold; }
+.subtitle { font-size: 8pt; font-weight: bold; }
 
 /* DATA */
-.data td { font-size: 10pt; padding: 3px 0; }
-.label { width: 40mm; text-transform: uppercase; font-size: 9pt; }
-.sep { width: 5mm; }
-.value { font-weight: bold; text-transform: uppercase; }
+.data td { font-size: 7.5pt; padding: 2px 0; }
+.label { width: 30mm; text-transform: uppercase; font-size: 7pt; }
+.sep { width: 4mm; }
+.value { font-weight: bold; text-transform: uppercase; font-size: 7.5pt; }
 
 /* FOTO */
 .foto-box {
-    width: 40mm;
-    height: 60mm;
+    width: 30mm;
+    height: 40mm;
     border: 1px solid #000;
     text-align: center;
     vertical-align: middle;
 }
-.foto-box span { font-size: 9pt; line-height: 1.5; display: inline-block; }
+.foto-box img { max-width: 30mm; max-height: 40mm; width: auto; height: auto; }
+.foto-box span { font-size: 7pt; line-height: 1.5; display: inline-block; }
 
 /* FOOTER — fixed di bawah */
 .footer {
     position: fixed;
-    bottom: 10mm;
-    left: 12mm;
-    right: 12mm;
-    font-size: 8pt;
+    bottom: 5mm;
+    left: 8mm;
+    right: 8mm;
+    font-size: 6pt;
     font-style: italic;
     color: #555;
     border-top: 1px solid #ccc;
@@ -112,11 +116,15 @@ body {
         <table>
             <tr>
                 <td class="foto-box">
-                    <span>
-                        Tempelkan<br>
-                        Pas Foto<br>
-                        Ukuran 4×6
-                    </span>
+                    @php
+                        $fotoDok = $pendaftaran->dokumen->firstWhere('jenis', 'foto_4x6');
+                        $fotoSrc = $fotoDok?->foto_kartu_3x4_data_uri;
+                    @endphp
+                    @if($fotoSrc)
+                        <img src="{{ $fotoSrc }}" alt="Pas foto peserta">
+                    @else
+                        <span>Pas Foto<br>Ukuran 3×4<br>Belum tersedia</span>
+                    @endif
                 </td>
             </tr>
         </table>

@@ -8,6 +8,7 @@ use App\Models\Pendaftaran;
 use App\Models\ProfilPeserta;
 use App\Models\DokumenPeserta;
 use App\Models\DokumenPendaftaran;
+use App\Models\Pengaturan;
 
 class PendaftaranController extends Controller
 {
@@ -26,12 +27,12 @@ class PendaftaranController extends Controller
         abort_unless($pendaftaran->user_id === auth()->id(), 403);
         $pendaftaran->load('dokumen', 'rekrutmen');
 
-        $jenisList = [
-            'foto_4x6'        => 'Foto 4x6',
-            'sertifikat'      => 'Sertifikat',
-            'surat_sehat'     => 'Surat Keterangan Sehat',
-            'surat_izin_ortu' => 'Surat Izin Orang Tua',
-        ];
+        $jenisList = DokumenPeserta::JENIS;
+        if (Pengaturan::ambil()->sertifikat_aktif) {
+            $jenisList['sertifikat'] .= ' (Opsional)';
+        } else {
+            unset($jenisList['sertifikat']);
+        }
 
         return view('peserta.pendaftaran.show', compact('pendaftaran', 'jenisList'));
     }
@@ -40,13 +41,15 @@ class PendaftaranController extends Controller
     {
         abort_unless($pendaftaran->user_id === auth()->id(), 403);
 
-        if (!in_array($pendaftaran->status, ['diverifikasi', 'lulus'])) {
+        if (!in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true)) {
             return redirect()->route('peserta.pendaftaran.show', $pendaftaran)
-                             ->with('error', 'Kartu hanya bisa dicetak setelah lolos administrasi.');
+                             ->with('error', 'Kartu hanya bisa dicetak setelah lolos seleksi administrasi.');
         }
 
+        $pendaftaran->loadMissing('dokumen');
+
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('peserta.pendaftaran.kartu_pdf', compact('pendaftaran'))
-            ->setPaper('a4', 'landscape');
+            ->setPaper([0, 0, 432, 288]);
 
         return $pdf->download('kartu-peserta-' . $pendaftaran->no_pendaftaran . '.pdf');
     }
@@ -74,14 +77,14 @@ class PendaftaranController extends Controller
         $dok = $this->cekDokumen($user->id);
         if (in_array(false, $dok)) {
             return redirect()->route('peserta.dokumen.index')
-                             ->with('error', 'Lengkapi semua dokumen terlebih dahulu.');
+                             ->with('error', 'Lengkapi semua dokumen wajib terlebih dahulu.');
         }
 
         $pendaftaran = Pendaftaran::create([
             'user_id'        => $user->id,
             'rekrutmen_id'   => $rekrutmen->id,
             'no_pendaftaran' => $this->generateNoPendaftaran($rekrutmen),
-            'nama_lengkap'   => $user->name,
+            'nama_lengkap'   => $profil->nama_lengkap,
             'nik'            => $profil->nik,
             'tempat_lahir'   => $profil->tempat_lahir,
             'tanggal_lahir'  => $profil->tanggal_lahir,
@@ -97,9 +100,15 @@ class PendaftaranController extends Controller
             'nama_sekolah'   => $profil->nama_sekolah,
             'jenjang'        => $profil->jenjang,
             'kelas'          => $profil->kelas,
-            'nama_ortu'      => $profil->nama_ortu,
-            'hp_ortu'        => $profil->hp_ortu,
+            'kontak_dihubungi' => $profil->kontak_dihubungi ?? [],
+            'nama_kontak'      => $profil->nama_kontak,
+            'hubungan_kontak'  => $profil->hubungan_kontak,
+            'hp_ortu'          => $profil->kontak_dihubungi[0]['telepon'] ?? $profil->hp_ortu,
+            'nama_ayah'      => $profil->nama_ayah,
+            'nama_ibu'       => $profil->nama_ibu,
+            'nama_wali'      => $profil->nama_wali,
             'hubungan_ortu'  => $profil->hubungan_ortu,
+            'nama_ortu'      => $profil->nama_ortu,
             'prestasi'       => $profil->prestasi,
             'status'         => 'menunggu',
         ]);
@@ -121,7 +130,8 @@ class PendaftaranController extends Controller
     private function cekProfilLengkap(?ProfilPeserta $profil): bool
     {
         if (!$profil) return false;
-        return !empty($profil->nik)
+        return !empty($profil->nama_lengkap)
+            && !empty($profil->nik)
             && !empty($profil->jenis_kelamin)
             && !empty($profil->tempat_lahir)
             && !empty($profil->tanggal_lahir)
@@ -130,21 +140,15 @@ class PendaftaranController extends Controller
             && !empty($profil->jenjang)
             && !empty($profil->kelas)
             && !empty($profil->tinggi_badan)
-            && !empty($profil->berat_badan)
-            && !empty($profil->nama_ortu)
-            && !empty($profil->hp_ortu)
-            && !empty($profil->hubungan_ortu);
+            && !empty($profil->berat_badan);
     }
 
     private function cekDokumen(int $userId): array
     {
         $uploaded = DokumenPeserta::where('user_id', $userId)->pluck('jenis')->toArray();
-        return [
-            'foto_4x6'        => in_array('foto_4x6',        $uploaded),
-            'sertifikat'      => in_array('sertifikat',      $uploaded),
-            'surat_sehat'     => in_array('surat_sehat',     $uploaded),
-            'surat_izin_ortu' => in_array('surat_izin_ortu', $uploaded),
-        ];
+        return collect(DokumenPeserta::WAJIB)
+            ->mapWithKeys(fn (string $jenis) => [$jenis => in_array($jenis, $uploaded, true)])
+            ->all();
     }
 
     private function generateNoPendaftaran(Rekrutmen $rekrutmen): string

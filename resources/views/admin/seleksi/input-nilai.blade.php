@@ -29,7 +29,7 @@
 }
 .nilai-group:focus-within { border-color: #cc0000; }
 .nilai-group label { font-weight: 700; font-size: 12px; color: #555; letter-spacing: .5px; margin-bottom: 8px; display: block; }
-.nilai-group input { border: none; background: transparent; font-size: 22px; font-weight: 800;
+.nilai-group input, .nilai-group select { border: none; background: transparent; font-size: 20px; font-weight: 800;
     color: #333; width: 100%; outline: none; padding: 0; }
 .nilai-group input::placeholder { color: #ddd; font-weight: 400; font-size: 18px; }
 .nilai-group .sub { font-size: 11px; color: #bbb; margin-top: 4px; }
@@ -115,40 +115,40 @@
                     <div class="preview-total mb-4" id="previewBox">
                         <div class="total-angka" id="previewAngka">—</div>
                         <div class="total-status" id="previewStatus">Isi nilai untuk melihat hasil</div>
-                        <div class="total-kkm">KKM: {{ $tahap->passing_grade ?? 70 }}</div>
+                        <div class="total-kkm">
+                            A = Sangat Baik · B = Baik · C = Cukup · D = Kurang · E = Sangat Kurang
+                            <br>KKM: {{ $tahap->passing_grade ?? 70 }}
+                        </div>
                     </div>
 
-                    {{-- Input Nilai 5 Komponen --}}
-                    <div class="row">
-                        @php
-                        $komponen = [
-                            'nilai_pancasila' => ['label' => 'Pancasila / Kebangsaan', 'icon' => 'fas fa-flag'],
-                            'nilai_tiu'       => ['label' => 'TIU (Tes Inteligensi)', 'icon' => 'fas fa-brain'],
-                            'nilai_pbb'       => ['label' => 'PBB (Baris-Berbaris)', 'icon' => 'fas fa-walking'],
-                            'nilai_fisik'     => ['label' => 'Tes Fisik', 'icon' => 'fas fa-running'],
-                            'nilai_wawancara' => ['label' => 'Wawancara', 'icon' => 'fas fa-comments'],
-                        ];
-                        @endphp
+                    @if($hasil->nilai_total !== null && empty($hasil->nilai_komponen))
+                    <div class="alert alert-warning">
+                        Nilai tahap ini masih memakai format lama. Pilih nilai A–E untuk setiap komponen agar tersimpan dalam format baru.
+                    </div>
+                    @endif
 
-                        @foreach($komponen as $field => $info)
+                    <div class="row">
+                        @foreach($tahap->komponen_penilaian as $komponen)
                         <div class="col-md-6 mb-3">
                             <div class="nilai-group">
                                 <label>
-                                    <i class="{{ $info['icon'] }} mr-1" style="color:#cc0000"></i>
-                                    {{ $info['label'] }}
+                                    <i class="fas fa-star mr-1" style="color:#cc0000"></i>
+                                    {{ $komponen['label'] }}
                                 </label>
-                                <input type="number"
-                                       name="{{ $field }}"
-                                       class="nilai-input"
-                                       data-field="{{ $field }}"
-                                       value="{{ old($field, $hasil->$field) }}"
-                                       min="0" max="100" step="0.01"
-                                       placeholder="0 – 100"
-                                       autocomplete="off">
+                                <select name="nilai_komponen[{{ $komponen['key'] }}]"
+                                        class="nilai-input" data-key="{{ $komponen['key'] }}" required>
+                                    <option value="">Pilih nilai</option>
+                                    @foreach(\App\Models\SeleksiHasil::GRADE_VALUES as $huruf => $angka)
+                                    <option value="{{ $huruf }}"
+                                        {{ old('nilai_komponen.' . $komponen['key'], data_get($hasil->nilai_komponen, $komponen['key'])) === $huruf ? 'selected' : '' }}>
+                                        {{ $huruf }} — {{ \App\Models\SeleksiHasil::GRADE_LABELS[$huruf] }} ({{ $angka }})
+                                    </option>
+                                    @endforeach
+                                </select>
                                 <div class="nilai-progress">
-                                    <div class="nilai-progress-bar" id="bar_{{ $field }}"></div>
+                                    <div class="nilai-progress-bar" id="bar_{{ $komponen['key'] }}"></div>
                                 </div>
-                                <div class="sub">Maks: 100 &nbsp;·&nbsp; KKM: {{ $tahap->passing_grade ?? 70 }}</div>
+                                <div class="sub">Pilih nilai A–E</div>
                             </div>
                         </div>
                         @endforeach
@@ -187,44 +187,51 @@
 @push('js')
 <script>
 const KKM = {{ $tahap->passing_grade ?? 70 }};
-const fields = ['nilai_pancasila','nilai_tiu','nilai_pbb','nilai_fisik','nilai_wawancara'];
+const GRADE_VALUES = { A: 100, B: 85, C: 70, D: 55, E: 40 };
+
+function gradeFromScore(score) {
+    if (score >= 92.5) return 'A';
+    if (score >= 77.5) return 'B';
+    if (score >= 62.5) return 'C';
+    if (score >= 47.5) return 'D';
+    return 'E';
+}
 
 function updatePreview() {
-    const vals = fields.map(f => {
-        const el = document.querySelector(`[name="${f}"]`);
-        const v  = parseFloat(el?.value);
-        // Update bar
-        const bar = document.getElementById('bar_' + f);
+    const inputs = [...document.querySelectorAll('.nilai-input')];
+    const selected = inputs
+        .map(input => input.value ? GRADE_VALUES[input.value] : null)
+        .filter(value => value !== null);
+    inputs.forEach(input => {
+        const bar = document.getElementById('bar_' + input.dataset.key);
+        const value = input.value ? GRADE_VALUES[input.value] : 0;
         if (bar) {
-            bar.style.width = (isNaN(v) ? 0 : Math.min(v, 100)) + '%';
-            bar.style.background = (!isNaN(v) && v >= KKM) ? '#1cc88a' : '#e74a3b';
+            bar.style.width = value + '%';
+            bar.style.background = value >= KKM ? '#1cc88a' : '#e74a3b';
         }
-        return isNaN(v) ? null : v;
-    }).filter(v => v !== null);
+    });
 
     const box    = document.getElementById('previewBox');
     const angka  = document.getElementById('previewAngka');
     const status = document.getElementById('previewStatus');
 
-    if (!vals.length) {
+    if (!inputs.length || selected.length !== inputs.length) {
         box.className    = 'preview-total mb-4';
         angka.textContent  = '—';
-        status.textContent = 'Isi nilai untuk melihat hasil';
+        status.textContent = `Lengkapi semua nilai (${selected.length}/${inputs.length})`;
         return;
     }
 
-    const total = (vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(2);
-    const lolos = parseFloat(total) >= KKM;
+    const total = selected.reduce((sum, value) => sum + value, 0) / selected.length;
+    const huruf = gradeFromScore(total);
+    const lolos = total >= KKM;
 
-    angka.textContent  = total;
-    status.textContent = lolos ? '✅ LOLOS' : '❌ TIDAK LOLOS';
+    angka.textContent  = huruf;
+    status.textContent = `${total.toFixed(2)} — ${lolos ? '✅ LOLOS' : '❌ TIDAK LOLOS'}`;
     box.className      = 'preview-total mb-4 ' + (lolos ? 'lolos' : 'gagal');
 }
 
-document.querySelectorAll('.nilai-input').forEach(el => {
-    el.addEventListener('input', updatePreview);
-});
-
+document.querySelectorAll('.nilai-input').forEach(input => input.addEventListener('change', updatePreview));
 updatePreview();
 </script>
 @endpush

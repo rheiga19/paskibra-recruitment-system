@@ -320,6 +320,12 @@ body {
     min-width: 45mm;
 }
 
+.ttd-group {
+    display: flex;
+    gap: 8mm;
+    flex-shrink: 0;
+}
+
 .ttd-line {
     border-bottom: 1px solid #333;
     width: 40mm;
@@ -457,14 +463,22 @@ body {
             <div class="foto-qr-wrap">
                 <div class="foto-box">
                     @php
-                        $fotoDok  = $pendaftaran->dokumen->firstWhere('jenis', 'foto_4x6');
-                        $fotoSrc  = '';
+                        $fotoDok = $pendaftaran->user?->dokumen->firstWhere('jenis', 'foto_4x6')
+                            ?? $pendaftaran->dokumen->firstWhere('jenis', 'foto_4x6');
+                        $fotoSrc = null;
                         if ($fotoDok) {
-                            $fotoPath = storage_path('app/public/' . $fotoDok->path);
-                            if (file_exists($fotoPath)) {
-                                $fotoData = base64_encode(file_get_contents($fotoPath));
-                                $fotoMime = mime_content_type($fotoPath);
-                                $fotoSrc  = 'data:' . $fotoMime . ';base64,' . $fotoData;
+                            foreach (['local', 'public'] as $diskName) {
+                                $fotoDisk = \Illuminate\Support\Facades\Storage::disk($diskName);
+                                if (!$fotoDisk->exists($fotoDok->path)) {
+                                    continue;
+                                }
+
+                                $fotoMime = $fotoDisk->mimeType($fotoDok->path);
+                                if (in_array($fotoMime, ['image/jpeg', 'image/png'], true)) {
+                                    $fotoSrc = 'data:' . $fotoMime . ';base64,'
+                                        . base64_encode($fotoDisk->get($fotoDok->path));
+                                }
+                                break;
                             }
                         }
                     @endphp
@@ -492,10 +506,17 @@ body {
                 * Kartu ini wajib dibawa saat latihan berlangsung.<br>
                 * Tunjukkan kartu kepada panitia untuk pencatatan kehadiran.
             </div>
-            <div class="ttd-wrap">
-                <div class="ttd-line"></div>
-                <div class="ttd-nama">Ketua Panitia</div>
-                <div class="ttd-jabatan">Paskibra Kec. {{ config('app.nama_kecamatan', 'Compreng') }}</div>
+            <div class="ttd-group">
+                <div class="ttd-wrap">
+                    <div class="ttd-line"></div>
+                    <div class="ttd-nama">Ketua Panitia</div>
+                    <div class="ttd-jabatan">Paskibra Kec. {{ config('app.nama_kecamatan', 'Compreng') }}</div>
+                </div>
+                <div class="ttd-wrap">
+                    <div class="ttd-line"></div>
+                    <div class="ttd-nama">Pembina</div>
+                    <div class="ttd-jabatan">Paskibra Kec. {{ config('app.nama_kecamatan', 'Compreng') }}</div>
+                </div>
             </div>
         </div>
 

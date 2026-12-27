@@ -16,8 +16,9 @@ class RekrutmenSeeder extends Seeder
     public function run(): void
     {
         // ── Rekrutmen aktif tahun ini ──────────────────────────────
-        $rekrutmen = Rekrutmen::create([
-            'tahun'         => 2026,
+        $rekrutmen = Rekrutmen::firstOrCreate([
+            'tahun' => 2026,
+        ], [
             'nama'          => 'Seleksi Paskibra Kecamatan Compreng 2026',
             'deskripsi'     => 'Rekrutmen anggota Paskibra Kecamatan Compreng untuk upacara HUT RI ke-81 tahun 2026.',
             'tanggal_buka'  => '2026-03-01',
@@ -30,8 +31,9 @@ class RekrutmenSeeder extends Seeder
         ]);
 
         // ── Rekrutmen tahun lalu (arsip) ───────────────────────────
-        Rekrutmen::create([
-            'tahun'         => 2025,
+        Rekrutmen::firstOrCreate([
+            'tahun' => 2025,
+        ], [
             'nama'          => 'Seleksi Paskibra Kecamatan Compreng 2025',
             'deskripsi'     => 'Rekrutmen anggota Paskibra Kecamatan Compreng tahun 2025.',
             'tanggal_buka'  => '2025-03-01',
@@ -43,11 +45,12 @@ class RekrutmenSeeder extends Seeder
         ]);
 
         // ── Tahap seleksi untuk rekrutmen 2026 ────────────────────
-        $tahap1 = SeleksiTahap::create([
-            'rekrutmen_id'   => $rekrutmen->id,
+        $tahap1 = SeleksiTahap::firstOrCreate([
+            'rekrutmen_id' => $rekrutmen->id,
+            'urutan'       => 1,
+        ], [
             'nama'           => 'Seleksi Administrasi',
             'deskripsi'      => 'Verifikasi berkas dan kelengkapan dokumen peserta.',
-            'urutan'         => 1,
             'passing_grade'  => 70,
             'is_aktif'       => false,
             'is_diumumkan'   => true,
@@ -56,11 +59,12 @@ class RekrutmenSeeder extends Seeder
             'tanggal_pengumuman' => '2026-05-05 08:00:00',
         ]);
 
-        $tahap2 = SeleksiTahap::create([
-            'rekrutmen_id'   => $rekrutmen->id,
+        $tahap2 = SeleksiTahap::firstOrCreate([
+            'rekrutmen_id' => $rekrutmen->id,
+            'urutan'       => 2,
+        ], [
             'nama'           => 'Seleksi Kesehatan & Fisik',
             'deskripsi'      => 'Pemeriksaan kesehatan dan tes kemampuan fisik dasar.',
-            'urutan'         => 2,
             'passing_grade'  => 70,
             'is_aktif'       => true,
             'is_diumumkan'   => false,
@@ -68,11 +72,12 @@ class RekrutmenSeeder extends Seeder
             'komponen_nilai' => ['nilai_fisik', 'nilai_pbb'],
         ]);
 
-        $tahap3 = SeleksiTahap::create([
-            'rekrutmen_id'   => $rekrutmen->id,
+        $tahap3 = SeleksiTahap::firstOrCreate([
+            'rekrutmen_id' => $rekrutmen->id,
+            'urutan'       => 3,
+        ], [
             'nama'           => 'Seleksi Wawancara & Pengetahuan',
             'deskripsi'      => 'Tes wawancara, pengetahuan Pancasila, dan TIU.',
-            'urutan'         => 3,
             'passing_grade'  => 75,
             'is_aktif'       => false,
             'is_diumumkan'   => false,

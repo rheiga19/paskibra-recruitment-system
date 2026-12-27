@@ -16,10 +16,18 @@ class DokumenPeserta extends Model
     ];
 
     public const JENIS = [
-        'foto_4x6'        => 'Foto 4x6',
-        'sertifikat'      => 'Sertifikat',
-        'surat_sehat'     => 'Surat Keterangan Sehat',
-        'surat_izin_ortu' => 'Surat Izin Orang Tua',
+        'foto_4x6'            => 'Foto 4x6',
+        'sertifikat'          => 'Sertifikat Prestasi',
+        'surat_sehat'         => 'Surat Keterangan Sehat',
+        'surat_izin_ortu'     => 'Surat Izin Orang Tua',
+        'surat_rekomendasi'   => 'Surat Rekomendasi Kepala Sekolah',
+    ];
+
+    public const WAJIB = [
+        'foto_4x6',
+        'surat_sehat',
+        'surat_izin_ortu',
+        'surat_rekomendasi',
     ];
 
     // ─── Relasi ───────────────────────────────────────────────────

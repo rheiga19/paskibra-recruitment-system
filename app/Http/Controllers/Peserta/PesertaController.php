@@ -43,7 +43,7 @@ class PesertaController extends Controller
 
     public function profilUpdate(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_lengkap'   => ['required', 'string', 'max:100'],
             'nik'            => ['required', 'digits:16'],
             'jenis_kelamin'  => ['required', 'in:L,P'],
@@ -52,28 +52,43 @@ class PesertaController extends Controller
             'no_hp'          => ['required', 'string', 'max:15'],
             'alamat_lengkap' => ['required', 'string', 'max:300'],
             'nama_sekolah'   => ['required', 'string', 'max:100'],
-            'jenjang'        => ['required', 'in:SMP,MTs,SMA,MA,SMK'],
+            'jenjang'        => ['required', 'in:SMA,MA,SMK'],
             'kelas'          => ['required', 'in:VII,VIII,IX,X,XI,XII'],
            
             'tinggi_badan'   => ['required', 'integer', 'min:100', 'max:250'],
             'berat_badan'    => ['required', 'integer', 'min:20',  'max:200'],
             'golongan_darah' => ['nullable', 'in:A,B,AB,O'],
-            'nama_ortu'      => ['required', 'string', 'max:100'],
-            'hp_ortu'        => ['required', 'string', 'max:15'],
-            'hubungan_ortu'  => ['required', 'in:Ayah,Ibu,Wali'],
+            'kontak_dihubungi' => ['nullable', 'array', 'max:4'],
+            'kontak_dihubungi.*' => ['array'],
+            'kontak_dihubungi.*.nama' => ['nullable', 'string', 'max:100'],
+            'kontak_dihubungi.*.hubungan' => ['nullable', 'in:Ayah,Ibu,Wali,Kakak'],
+            'kontak_dihubungi.*.telepon' => ['nullable', 'string', 'max:15'],
             'prestasi'       => ['nullable', 'string', 'max:500'],
         ]);
 
-        auth()->user()->update(['name' => $request->nama_lengkap]);
+        $kontak = collect($validated['kontak_dihubungi'] ?? [])
+            ->map(function (array $item) {
+                return [
+                    'nama' => filled($item['nama'] ?? null) ? trim($item['nama']) : null,
+                    'hubungan' => filled($item['hubungan'] ?? null) ? $item['hubungan'] : null,
+                    'telepon' => filled($item['telepon'] ?? null) ? trim($item['telepon']) : null,
+                ];
+            })
+            ->filter(fn (array $item) => $item['nama'] || $item['hubungan'] || $item['telepon'])
+            ->values()
+            ->all();
+
+        $data = collect($validated)->only([
+            'nama_lengkap', 'nik', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
+            'no_hp', 'alamat_lengkap', 'nama_sekolah', 'jenjang', 'kelas',
+            'tinggi_badan', 'berat_badan', 'golongan_darah', 'prestasi',
+        ])->all();
+        $data['kontak_dihubungi'] = $kontak;
+        $data['hp_ortu'] = $kontak[0]['telepon'] ?? null;
 
         ProfilPeserta::updateOrCreate(
             ['user_id' => auth()->id()],
-            $request->only([
-                'nik', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
-                'no_hp', 'alamat_lengkap', 'nama_sekolah', 'jenjang', 'kelas',
-                'tinggi_badan', 'berat_badan', 'golongan_darah',
-                'nama_ortu', 'hp_ortu', 'hubungan_ortu', 'prestasi',
-            ])
+            $data
         );
 
         return redirect()->route('peserta.profil.edit')
@@ -259,13 +274,15 @@ class PesertaController extends Controller
     {
         abort_unless($pendaftaran->user_id === auth()->id(), 403);
 
-        if (!in_array($pendaftaran->status, ['diverifikasi', 'lulus'])) {
+        if (!in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true)) {
             return redirect()->route('peserta.pendaftaran.show', $pendaftaran)
-                             ->with('error', 'Kartu hanya bisa dicetak setelah lolos administrasi.');
+                             ->with('error', 'Kartu hanya bisa dicetak setelah lolos seleksi administrasi.');
         }
 
+        $pendaftaran->loadMissing('dokumen');
+
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('peserta.pendaftaran.kartu_pdf', compact('pendaftaran'))
-            ->setPaper('a4', 'landscape');
+            ->setPaper([0, 0, 432, 288]);
 
         return $pdf->download('kartu-peserta-' . $pendaftaran->no_pendaftaran . '.pdf');
     }
@@ -301,7 +318,7 @@ class PesertaController extends Controller
             'user_id'        => $user->id,
             'rekrutmen_id'   => $rekrutmen->id,
             'no_pendaftaran' => $this->generateNoPendaftaran($rekrutmen),
-            'nama_lengkap'   => $user->name,
+            'nama_lengkap'   => $profil->nama_lengkap,
             'nik'            => $profil->nik,
             'tempat_lahir'   => $profil->tempat_lahir,
             'tanggal_lahir'  => $profil->tanggal_lahir,
@@ -318,9 +335,15 @@ class PesertaController extends Controller
             'jenjang'        => $profil->jenjang,
             'kelas'          => $profil->kelas,
         
-            'nama_ortu'      => $profil->nama_ortu,
-            'hp_ortu'        => $profil->hp_ortu,
+            'kontak_dihubungi' => $profil->kontak_dihubungi ?? [],
+            'nama_kontak'      => $profil->nama_kontak,
+            'hubungan_kontak'  => $profil->hubungan_kontak,
+            'hp_ortu'          => $profil->kontak_dihubungi[0]['telepon'] ?? $profil->hp_ortu,
+            'nama_ayah'      => $profil->nama_ayah,
+            'nama_ibu'       => $profil->nama_ibu,
+            'nama_wali'      => $profil->nama_wali,
             'hubungan_ortu'  => $profil->hubungan_ortu,
+            'nama_ortu'      => $profil->nama_ortu,
             'prestasi'       => $profil->prestasi,
             'status'         => 'menunggu',
         ]);
@@ -348,7 +371,7 @@ class PesertaController extends Controller
         if ($pendaftaran) {
             $hasilList = $pendaftaran->hasilSeleksi()
                 ->with('tahap')
-                ->whereHas('tahap', fn($q) => $q->where('is_diumumkan', true))
+                ->whereHas('tahap', fn($q) => $q->tahapPenilaian()->where('is_diumumkan', true))
                 ->orderBy('created_at')
                 ->get();
         }
@@ -414,10 +437,7 @@ class PesertaController extends Controller
             && !empty($profil->jenjang)
             && !empty($profil->kelas)
             && !empty($profil->tinggi_badan)
-            && !empty($profil->berat_badan)
-            && !empty($profil->nama_ortu)
-            && !empty($profil->hp_ortu)
-            && !empty($profil->hubungan_ortu);
+            && !empty($profil->berat_badan);
     }
 
     private function cekDokumen(int $userId): array

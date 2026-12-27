@@ -6,6 +6,11 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ isset($title) ? $title . ' — ' : '' }}{{ config('app.name', 'Paskibra Compreng') }}</title>
   <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+  <script>
+    if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ asset('css/home.css') }}">
 </head>
@@ -87,10 +92,20 @@
             <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;color:#fff;line-height:1.2;">PASKIBRA {{ date('Y') }}</div>
             <div style="font-size:12px;color:rgba(255,255,255,.65);margin-top:3px;">Kecamatan Compreng, Kabupaten Subang</div>
           </div>
-          <div style="position:absolute;top:14px;right:14px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:5px 13px;font-size:12px;color:#fff;font-weight:700;letter-spacing:1px;">🇮🇩 RESMI</div>
+          <div style="position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:5px 13px;font-size:12px;color:#fff;font-weight:700;letter-spacing:1px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 21V5m0 1c5-4 9 4 16 0v10c-7 4-11-4-16 0"/>
+            </svg>
+            RESMI
+          </div>
         </div>
         <div class="about-card-badge" style="margin-top:14px;">
-          <div class="badge-icon-wrap">🎖️</div>
+          <div class="badge-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="5"/>
+              <path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>
+            </svg>
+          </div>
           <div>
             <div class="badge-text-title">Program Resmi Kecamatan</div>
             <div class="badge-text-sub">Kecamatan Compreng, Subang</div>
@@ -107,9 +122,9 @@
       <h2 class="section-title">Menjaga Kehormatan<br>Sang Saka Merah Putih</h2>
       <p class="section-desc">Paskibra Kecamatan Compreng adalah program pembinaan generasi muda terpilih yang diberi kehormatan untuk mengibarkan Bendera Merah Putih dalam Upacara Peringatan Hari Kemerdekaan tingkat kecamatan.</p>
       <div class="about-features">
-        <div class="feature-row"><div class="feature-icon">🎓</div><div><div class="feature-title">Pembekalan Intensif</div><div class="feature-desc">Pelatihan fisik, mental, wawasan kebangsaan, dan pembentukan karakter selama persiapan.</div></div></div>
-        <div class="feature-row"><div class="feature-icon">🏅</div><div><div class="feature-title">Seleksi Berjenjang</div><div class="feature-desc">Seleksi administrasi, tes fisik, dan wawancara dengan penilaian ketat oleh panitia.</div></div></div>
-        <div class="feature-row"><div class="feature-icon">🤝</div><div><div class="feature-title">Jaringan Alumni</div><div class="feature-desc">Bergabung dengan komunitas alumni Paskibra Compreng yang terus berkembang setiap tahunnya.</div></div></div>
+        <div class="feature-row"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/></svg></div><div><div class="feature-title">Pembekalan Intensif</div><div class="feature-desc">Pelatihan fisik, mental, wawasan kebangsaan, dan pembentukan karakter selama persiapan.</div></div></div>
+        <div class="feature-row"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/></svg></div><div><div class="feature-title">Seleksi Berjenjang</div><div class="feature-desc">Seleksi administrasi, tes fisik, dan wawancara dengan penilaian ketat oleh panitia.</div></div></div>
+        <div class="feature-row"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="feature-title">Jaringan Alumni</div><div class="feature-desc">Bergabung dengan komunitas alumni Paskibra Compreng yang terus berkembang setiap tahunnya.</div></div></div>
       </div>
     </div>
   </div>
@@ -140,12 +155,18 @@
         $pendaftaranDone  = $sudahTutup || $adaTahapBerjalan;
 
         $dotPendaftaran   = $pendaftaranDone ? 'done' : ($sedangBuka ? 'active' : '');
-        $labelPendaftaran = $pendaftaranDone ? '✓' : '1';
+        $labelPendaftaran = $pendaftaranDone ? '' : '1';
       @endphp
 
       {{-- Step 1: Pendaftaran Online --}}
       <div class="tl-step">
-        <div class="tl-dot {{ $dotPendaftaran }}">{{ $labelPendaftaran }}</div>
+        <div class="tl-dot {{ $dotPendaftaran }}">
+          @if($pendaftaranDone)
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          @else
+            {{ $labelPendaftaran }}
+          @endif
+        </div>
         <div class="tl-date">
           {{ $rekrutmenAktif->tanggal_buka->format('d M') }} – {{ $rekrutmenAktif->tanggal_tutup->format('d M Y') }}
         </div>
@@ -171,7 +192,7 @@
           // kosong = belum dimulai
           if ($tahap->is_diumumkan) {
               $dot   = 'done';
-              $label = '✓';
+              $label = '';
           } elseif ($tahap->is_aktif) {
               $dot   = 'active';
               $label = $tahap->urutan + 1;
@@ -186,7 +207,13 @@
         @endphp
 
         <div class="tl-step">
-          <div class="tl-dot {{ $dot }}">{{ $label }}</div>
+          <div class="tl-dot {{ $dot }}">
+            @if($tahap->is_diumumkan)
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            @else
+              {{ $label }}
+            @endif
+          </div>
           <div class="tl-date">
             @if($tglPengumuman)
               Pengumuman: {{ $tglPengumuman }}
@@ -200,7 +227,7 @@
             @if($tahap->is_aktif && !$tahap->is_diumumkan)
               <br><span style="color:#f6c23e;font-size:12px;font-weight:600;">● Sedang Berlangsung</span>
             @elseif($tahap->is_diumumkan)
-              <br><span style="color:#1cc88a;font-size:12px;font-weight:600;">✓ Hasil Diumumkan</span>
+              <br><span style="color:#1cc88a;font-size:12px;font-weight:600;">Hasil Diumumkan</span>
             @endif
           </div>
         </div>
@@ -214,17 +241,23 @@
         // Selesai 17 Agustus jika semua tahap diumumkan dan hari sudah lewat
         $semuaDone  = $tahapSeleksi->isNotEmpty() && $tahapSeleksi->every(fn($t) => $t->is_diumumkan);
         $dot17      = ($sudah17Agt && $semuaDone) ? 'done' : ($sudah17Agt ? 'active' : '');
-        $label17    = ($sudah17Agt && $semuaDone) ? '✓' : '17';
+        $label17    = ($sudah17Agt && $semuaDone) ? '' : '17';
       @endphp
 
       <div class="tl-step">
-        <div class="tl-dot {{ $dot17 }}">{{ $label17 }}</div>
+        <div class="tl-dot {{ $dot17 }}">
+          @if($sudah17Agt && $semuaDone)
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          @else
+            {{ $label17 }}
+          @endif
+        </div>
         <div class="tl-date">17 Agustus {{ $tahunIni }}</div>
         <div class="tl-title">Upacara HUT RI ke-{{ $tahunIni - 1945 }}</div>
         <div class="tl-desc">
           Momen kehormatan tertinggi bagi pejuang Compreng
           @if($sudah17Agt && $semuaDone)
-            <br><span style="color:#1cc88a;font-size:12px;font-weight:600;">🎉 Selesai</span>
+            <br><span style="color:#1cc88a;font-size:12px;font-weight:600;"><svg class="timeline-status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Selesai</span>
           @elseif($sudah17Agt)
             <br><span style="color:#f6c23e;font-size:12px;font-weight:600;">● Berlangsung</span>
           @endif
@@ -268,9 +301,9 @@
   <div class="section-label">Persyaratan</div>
   <h2 class="section-title">Syarat & Ketentuan Pendaftar</h2>
   <div class="req-grid">
-    <div class="req-card"><div class="req-card-icon">👤</div><div class="req-card-title">Persyaratan Umum</div><ul><li>Warga Negara Indonesia</li><li>Berdomisili di Kecamatan Compreng</li><li>Siswa aktif SMA/MA/SMK</li><li>Berbadan sehat jasmani & rohani</li><li>Belum pernah menjadi anggota Paskibra</li></ul></div>
-    <div class="req-card"><div class="req-card-icon">📄</div><div class="req-card-title">Dokumen Wajib</div><ul><li>Pas foto terbaru 4×6</li><li>Sertifikat kegiatan ekstrakurikuler</li><li>Surat keterangan sehat</li><li>Surat izin orang tua / wali</li></ul></div>
-    <div class="req-card"><div class="req-card-icon">🏃</div><div class="req-card-title">Kriteria Fisik</div><ul><li>Tinggi badan min. 165 cm (putra)</li><li>Tinggi badan min. 155 cm (putri)</li><li>Lulus tes kesehatan dasar</li><li>Kemampuan baris-berbaris dasar</li><li>Bebas narkoba dan tidak merokok</li></ul></div>
+    <div class="req-card"><div class="req-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></div><div class="req-card-title">Persyaratan Umum</div><ul><li>Warga Negara Indonesia</li><li>Berdomisili di Kecamatan Compreng</li><li>Siswa aktif SMA/MA/SMK</li><li>Berbadan sehat jasmani & rohani</li><li>Belum pernah menjadi anggota Paskibra</li></ul></div>
+    <div class="req-card"><div class="req-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></div><div class="req-card-title">Dokumen Wajib</div><ul><li>Pas foto terbaru 4×6</li><li>Sertifikat kegiatan ekstrakurikuler</li><li>Surat keterangan sehat</li><li>Surat izin orang tua / wali</li></ul></div>
+    <div class="req-card"><div class="req-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="5" r="2"/><path d="m8 7 3 3 3-1 2 2M8 8l-2 5 4 2-1 6M11 11l-2 5m5-7 2-4 3 1"/></svg></div><div class="req-card-title">Kriteria Fisik</div><ul><li>Tinggi badan min. 165 cm (putra)</li><li>Tinggi badan min. 155 cm (putri)</li><li>Lulus tes kesehatan dasar</li><li>Kemampuan baris-berbaris dasar</li><li>Bebas narkoba dan tidak merokok</li></ul></div>
   </div>
 </section>
 
@@ -370,25 +403,7 @@
   </div>
 </section>
 
-{{-- CTA BANNER --}}
-<div class="cta-banner">
-  <h2>SIAP MENGHARUMKAN NAMA COMPRENG?</h2>
-  <p>Jadilah bagian dari generasi penerus kebanggaan Kecamatan Compreng. Daftarkan diri sekarang sebelum pendaftaran ditutup.</p>
-  <div class="cta-actions">
-    @auth
-      <a href="#" class="btn-hero-primary">Daftar Sekarang <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-    @else
-      <a href="{{ route('register') }}" class="btn-hero-primary">Daftar Sekarang <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-    @endauth
-    <a href="{{ route('pengumuman') }}" class="btn-hero-secondary">Lihat Pengumuman</a>
-  </div>
-</div>
-
 @include('home.footer')
-
-<button class="theme-toggle" id="themeToggle" title="Ganti tema" onclick="toggleTheme()">
-  <span id="themeIcon">☀️</span>
-</button>
 
 <style>
   .gallery-item:hover .gallery-overlay { opacity: 1 !important; }
@@ -422,21 +437,15 @@
     el.style.transition='opacity 0.5s ease, transform 0.5s ease';
     observer.observe(el);
   });
-  const html=document.documentElement, icon=document.getElementById('themeIcon');
+  const html=document.documentElement;
   function applyTheme(t){
-    if(t==='light'){html.setAttribute('data-theme','light');icon.textContent='🌙';}
-    else{html.removeAttribute('data-theme');icon.textContent='☀️';}
+    if(t==='light'){html.setAttribute('data-theme','light');}
+    else{html.removeAttribute('data-theme');}
   }
-  function toggleTheme(){
-    const next=html.getAttribute('data-theme')==='light'?'dark':'light';
-    localStorage.setItem('theme',next);applyTheme(next);
-  }
-  const stored=localStorage.getItem('theme');
-  if(stored)applyTheme(stored);
-  else if(window.matchMedia('(prefers-color-scheme: light)').matches)applyTheme('light');
-  else applyTheme('dark');
-  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',(e)=>{
-    if(!localStorage.getItem('theme'))applyTheme(e.matches?'light':'dark');
+  const colorScheme=window.matchMedia('(prefers-color-scheme: light)');
+  applyTheme(colorScheme.matches?'light':'dark');
+  colorScheme.addEventListener('change',(e)=>{
+    applyTheme(e.matches?'light':'dark');
   });
 </script>
 </body>

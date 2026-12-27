@@ -90,16 +90,8 @@
             </ul>
         </div>
 
-        {{-- FOTO PROFIL --}}
-        @php
-            $fotoProfil = null;
-
-            if(auth()->check()) {
-                $fotoProfil = \App\Models\DokumenPeserta::where('user_id', auth()->id())
-                    ->where('jenis', 'foto_4x6')
-                    ->first();
-            }
-        @endphp
+        {{-- FOTO PROFIL AKUN --}}
+        @php $fotoProfil = auth()->user()->foto_profil; @endphp
 
         <ul class="navbar-nav navbar-right">
             <li class="dropdown">
@@ -108,7 +100,7 @@
 
                     <img
                         alt="avatar"
-                        src="{{ $fotoProfil ? asset('storage/' . $fotoProfil->file_path) : asset('assets/img/avatar/avatar-1.png') }}"
+                        src="{{ $fotoProfil ? asset('storage/' . $fotoProfil) : asset('assets/img/avatar/avatar-1.png') }}"
                         class="rounded-circle mr-1"
                         width="30"
                         height="30"
@@ -130,8 +122,11 @@
 
                     @auth
                         @if(auth()->user()->isPeserta())
+                            <a href="{{ route('profile.edit') }}" class="dropdown-item has-icon">
+                                <i class="far fa-user"></i> Profil Akun
+                            </a>
                             <a href="{{ route('peserta.profil.edit') }}" class="dropdown-item has-icon">
-                                <i class="far fa-user"></i> Profil Saya
+                                <i class="fas fa-clipboard-list"></i> Biodata Pendaftaran
                             </a>
                         @endif
                     @endauth
@@ -226,6 +221,8 @@ document.getElementById('mobile-overlay').addEventListener('click', function () 
     document.getElementById('hamburger-icon').className = 'fas fa-bars';
 });
 </script>
+
+@stack('js')
 
 </body>
 </html>

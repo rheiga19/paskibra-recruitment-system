@@ -67,8 +67,8 @@ Route::patch('rekrutmen/{rekrutmen}/toggle', [\App\Http\Controllers\Admin\Rekrut
         ->name('seleksi.index');
     Route::get ('seleksi/hasil-akhir',                        [\App\Http\Controllers\Admin\SeleksiController::class, 'hasilAkhir'])
         ->name('seleksi.hasil-akhir');
-    Route::post('seleksi/proses-kelulusan',                   [\App\Http\Controllers\Admin\SeleksiController::class, 'prosesKelulusan'])
-        ->name('seleksi.proses-kelulusan');
+    Route::patch('seleksi/hasil-akhir/{rekrutmen}/pengumuman', [\App\Http\Controllers\Admin\SeleksiController::class, 'togglePengumumanHasilAkhir'])
+        ->name('seleksi.toggle-pengumuman-hasil-akhir');
     Route::get ('seleksi/{pendaftaran}/{seleksiTahap}/input',  [\App\Http\Controllers\Admin\SeleksiController::class, 'inputNilai'])
         ->name('seleksi.input-nilai');
     Route::put ('seleksi/{pendaftaran}/{seleksiTahap}/simpan', [\App\Http\Controllers\Admin\SeleksiController::class, 'simpanNilai'])

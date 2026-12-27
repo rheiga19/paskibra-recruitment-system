@@ -11,6 +11,7 @@ class Pengaturan extends Model
     protected $fillable = [
         'pendaftaran_aktif',
         'pengumuman_aktif',
+        'sertifikat_aktif',
         'pengumuman_diaktifkan_at',
         'pesan_pengumuman',
         'nama_kecamatan',
@@ -21,6 +22,7 @@ class Pengaturan extends Model
     protected $casts = [
         'pendaftaran_aktif'        => 'boolean',
         'pengumuman_aktif'         => 'boolean',
+        'sertifikat_aktif'         => 'boolean',
         'pengumuman_diaktifkan_at' => 'datetime',
     ];
 

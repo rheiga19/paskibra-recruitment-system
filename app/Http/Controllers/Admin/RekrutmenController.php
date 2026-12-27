@@ -46,16 +46,18 @@ class RekrutmenController extends Controller
 
         // Buat tahap seleksi default
         $tahapDefault = [
-            ['nama' => 'Seleksi Administrasi', 'urutan' => 1, 'passing_grade' => 70],
-            ['nama' => 'Seleksi Fisik & PBB',  'urutan' => 2, 'passing_grade' => 70],
-            ['nama' => 'Wawancara & TIU',       'urutan' => 3, 'passing_grade' => 70],
+            ['nama' => 'Tes Kebangsaan', 'urutan' => 1, 'passing_grade' => 70],
+            ['nama' => 'Tes PBB',        'urutan' => 2, 'passing_grade' => 70],
+            ['nama' => 'Tes Fisik',      'urutan' => 3, 'passing_grade' => 70],
+            ['nama' => 'Wawancara',      'urutan' => 4, 'passing_grade' => 70],
         ];
         foreach ($tahapDefault as $tahap) {
+            $tahap['komponen_nilai'] = SeleksiTahap::komponenUntukNama($tahap['nama']);
             $rekrutmen->seleksiTahap()->create($tahap);
         }
 
         return redirect()->route('admin.rekrutmen.index')
-            ->with('success', 'Rekrutmen berhasil dibuat beserta 3 tahap seleksi default.');
+            ->with('success', 'Rekrutmen berhasil dibuat beserta 4 tahap seleksi default.');
     }
 
     public function show(Rekrutmen $rekrutmen)

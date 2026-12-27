@@ -44,7 +44,8 @@
 
 @php
     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
-    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Lolos Administrasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
+    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
+    $statusPeserta = $pendaftaran->status_peserta;
 @endphp
 
 <div class="row">
@@ -61,10 +62,10 @@
                         <div class="text-muted small">Didaftarkan: {{ $pendaftaran->created_at->format('d M Y, H:i') }} WIB</div>
                     </div>
                     <div class="text-right">
-                        <span class="badge badge-{{ $sc[$pendaftaran->status] ?? 'secondary' }} px-3 py-2" style="font-size:13px;border-radius:10px;">
-                            {{ $sl[$pendaftaran->status] ?? $pendaftaran->status }}
+                        <span class="badge badge-{{ $sc[$statusPeserta] ?? 'secondary' }} px-3 py-2" style="font-size:13px;border-radius:10px;">
+                            {{ $sl[$statusPeserta] ?? $statusPeserta }}
                         </span>
-                        @if(in_array($pendaftaran->status, ['diverifikasi', 'lulus']))
+                        @if(in_array($statusPeserta, ['diverifikasi', 'lulus'], true))
                         <div class="mt-2">
                             <a href="{{ route('peserta.pendaftaran.kartu', $pendaftaran) }}"
                                class="btn btn-sm btn-outline-danger" style="border-radius:8px;">
@@ -102,8 +103,30 @@
                         <td>{{ $pendaftaran->nama_sekolah }} &mdash; {{ $pendaftaran->jenjang }} Kelas {{ $pendaftaran->kelas }}</td></tr>
                     
                     <tr><td class="text-muted pl-3">Tinggi / Berat</td><td>{{ $pendaftaran->tinggi_badan }} cm / {{ $pendaftaran->berat_badan }} kg</td></tr>
-                    <tr><td class="text-muted pl-3">Orang Tua / Wali</td>
-                        <td>{{ $pendaftaran->nama_ortu }} ({{ $pendaftaran->hubungan_ortu }}) &mdash; {{ $pendaftaran->hp_ortu }}</td></tr>
+                    @if($pendaftaran->kontak_dihubungi)
+                        @foreach($pendaftaran->kontak_dihubungi as $kontak)
+                        <tr>
+                            <td class="text-muted pl-3">Orang yang bisa dihubungi</td>
+                            <td>
+                                {{ $kontak['nama'] ?? '-' }}
+                                @if(!empty($kontak['hubungan'])) ({{ $kontak['hubungan'] }}) @endif
+                                <br><small>Telepon: {{ $kontak['telepon'] ?? 'Tidak diisi' }}</small>
+                            </td>
+                        </tr>
+                        @endforeach
+                    @elseif($pendaftaran->nama_kontak || $pendaftaran->nama_ortu || $pendaftaran->nama_ayah || $pendaftaran->nama_ibu || $pendaftaran->nama_wali)
+                    <tr><td class="text-muted pl-3">Orang yang bisa dihubungi</td>
+                        <td>{{ $pendaftaran->nama_kontak ?? $pendaftaran->nama_ortu ?? '-' }}
+                            ({{ $pendaftaran->hubungan_kontak ?? $pendaftaran->hubungan_ortu ?? '-' }})
+                            <br><small>Telepon: {{ $pendaftaran->hp_ortu ?? 'Tidak diisi' }}</small>
+                        </td></tr>
+                    @if(!$pendaftaran->nama_kontak && !$pendaftaran->nama_ortu)
+                    <tr><td class="text-muted pl-3">Data biodata lama</td>
+                        <td>Ayah: {{ $pendaftaran->nama_ayah ?? '-' }}; Ibu: {{ $pendaftaran->nama_ibu ?? '-' }}; Wali: {{ $pendaftaran->nama_wali ?? '-' }}</td></tr>
+                    @endif
+                    @else
+                    <tr><td class="text-muted pl-3">Orang yang bisa dihubungi</td><td>Tidak diisi</td></tr>
+                    @endif
                     @if($pendaftaran->prestasi)
                     <tr><td class="text-muted pl-3">Prestasi</td><td>{{ $pendaftaran->prestasi }}</td></tr>
                     @endif
@@ -119,9 +142,12 @@
             <div class="card-body">
                 @foreach($jenisList as $key => $label)
                 @php $dok = $pendaftaran->dokumen->firstWhere('jenis', $key); @endphp
-                <span class="dok-chip {{ $dok ? 'dok-ok' : 'dok-no' }}">
-                    <i class="fas fa-{{ $dok ? 'check-circle' : 'times-circle' }}"></i>
+                <span class="dok-chip {{ $dok ? 'dok-ok' : ($key === 'sertifikat' ? '' : 'dok-no') }}">
+                    <i class="fas fa-{{ $dok ? 'check-circle' : ($key === 'sertifikat' ? 'minus-circle' : 'times-circle') }}"></i>
                     {{ $label }}
+                    @if(!$dok && $key === 'sertifikat')
+                        <small>Belum diunggah</small>
+                    @endif
                 </span>
                 @endforeach
                 <div class="mt-3">
@@ -149,20 +175,25 @@
                         ],
                         [
                             'label' => 'Verifikasi Administrasi',
-                            'sub'   => in_array($pendaftaran->status, ['diverifikasi','lulus','tidak_lulus']) ? 'Selesai' : 'Menunggu',
-                            'done'  => in_array($pendaftaran->status, ['diverifikasi','lulus','tidak_lulus']),
-                            'aktif' => $pendaftaran->status === 'menunggu',
+                            'sub'   => in_array($statusPeserta, ['diverifikasi','lulus','tidak_lulus']) ? 'Selesai' : 'Menunggu',
+                            'done'  => in_array($statusPeserta, ['diverifikasi','lulus','tidak_lulus']),
+                            'aktif' => $statusPeserta === 'menunggu',
                         ],
                         [
                             'label' => 'Proses Seleksi',
-                            'sub'   => in_array($pendaftaran->status, ['lulus','tidak_lulus']) ? 'Selesai' : 'Menunggu verifikasi',
-                            'done'  => in_array($pendaftaran->status, ['lulus','tidak_lulus']),
-                            'aktif' => $pendaftaran->status === 'diverifikasi',
+                            'sub'   => in_array($statusPeserta, ['lulus','tidak_lulus'])
+                                ? 'Selesai'
+                                : ($statusPeserta === 'diverifikasi' ? 'Menunggu dimulai' : 'Menunggu verifikasi'),
+                            'done'  => in_array($statusPeserta, ['lulus','tidak_lulus']),
                         ],
                         [
                             'label' => 'Pengumuman Final',
-                            'sub'   => $pendaftaran->is_lulus_final ? '🎉 Selamat, kamu lulus!' : 'Belum diumumkan',
-                            'done'  => (bool) $pendaftaran->is_lulus_final,
+                            'sub'   => !$pendaftaran->hasil_akhir_diumumkan
+                                ? 'Belum diumumkan'
+                                : ($pendaftaran->nilai_akhir === null
+                                    ? 'Belum ada nilai akhir'
+                                    : ($pendaftaran->is_lulus_final ? '🎉 Selamat, kamu lulus!' : 'Tidak lulus')),
+                            'done'  => $pendaftaran->hasil_akhir_diumumkan && $pendaftaran->nilai_akhir !== null,
                         ],
                     ];
                 @endphp
@@ -181,7 +212,7 @@
         </div>
 
         {{-- Nilai Akhir --}}
-        @if($pendaftaran->nilai_akhir)
+        @if($pendaftaran->hasil_akhir_diumumkan && $pendaftaran->nilai_akhir !== null)
         <div class="card info-card mb-3 text-center">
             <div class="card-body py-4">
                 <div style="font-size:11px;color:#aaa;letter-spacing:1px;">NILAI AKHIR SELEKSI</div>
@@ -196,7 +227,7 @@
         @endif
 
         {{-- Lulus Final --}}
-        @if($pendaftaran->is_lulus_final)
+        @if($pendaftaran->hasil_akhir_diumumkan && $pendaftaran->is_lulus_final)
         <div class="card info-card mb-3" style="border:2px solid #1cc88a;">
             <div class="card-body text-center py-3">
                 <div style="font-size:32px;">🎉</div>

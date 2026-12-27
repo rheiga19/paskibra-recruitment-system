@@ -80,6 +80,15 @@
     </div>
 </div>
 
+@php
+    $rekrutmenObj = $rekrutmen->firstWhere('id', $rekrutmenId);
+    $tahapSudahAda = $tahapList->pluck('nama')->map(fn ($nama) => strtolower(trim($nama)))->all();
+    $tahapTersedia = array_values(array_filter(
+        \App\Models\SeleksiTahap::NAMA_TAHAP_PENILAIAN,
+        fn ($nama) => !in_array(strtolower($nama), $tahapSudahAda, true)
+    ));
+@endphp
+
 {{-- Filter Rekrutmen --}}
 <div class="card sel-card mb-3">
     <div class="card-body py-3">
@@ -97,7 +106,8 @@
                 </select>
             </div>
             <button type="button" class="btn btn-sm btn-outline-primary ml-auto"
-                    data-toggle="modal" data-target="#modalTambahTahap">
+                    data-toggle="modal" data-target="#modalTambahTahap"
+                    {{ $rekrutmenObj && count($tahapTersedia) ? '' : 'disabled' }}>
                 <i class="fas fa-plus mr-1"></i> Tambah Tahap
             </button>
         </form>
@@ -111,12 +121,22 @@
     <a href="{{ route('admin.seleksi.index', ['rekrutmen_id' => $rekrutmenId, 'tahap_id' => $t->id]) }}"
        class="tahap-pill {{ $tahapAktif?->id == $t->id ? 'active' : '' }}">
         <i class="fas fa-circle-notch mr-1" style="font-size:8px;"></i>
-        {{ $t->urutan }}. {{ $t->nama }}
+        {{ $loop->iteration }}. {{ $t->nama }}
         <span class="kkm-badge">KKM {{ $t->passing_grade ?? 70 }}</span>
+        <span class="kkm-badge">{{ $t->jumlah_dinilai }}/{{ $jumlahPeserta }} dinilai</span>
     </a>
     @endforeach
 </div>
 @endif
+
+<div class="alert alert-info">
+    <strong>Alur penilaian:</strong> verifikasi administrasi dilakukan di menu Pendaftaran.
+    Peserta berstatus <strong>Sudah Diverifikasi</strong> akan muncul di sini. Input nilai A–E pada setiap tahap;
+    Tes Fisik memiliki nilai Push Up, Lari, dan Sit Up. Setelah semua tahap dinilai, nilai akhir dirata-ratakan;
+    peserta otomatis lulus jika rata-ratanya minimal {{ \App\Models\SeleksiHasil::NILAI_KKM_AKHIR }}.
+    <br><strong>Pedoman nilai:</strong>
+    A = Sangat Baik, B = Baik, C = Cukup, D = Kurang, E = Sangat Kurang.
+</div>
 
 {{-- Tabel Peserta --}}
 @if($tahapAktif)
@@ -171,12 +191,7 @@
                 <tr>
                     <th>Peserta</th>
                     <th>JK</th>
-                    <th class="text-center">Pancasila</th>
-                    <th class="text-center">TIU</th>
-                    <th class="text-center">PBB</th>
-                    <th class="text-center">Fisik</th>
-                    <th class="text-center">Wawancara</th>
-                    <th class="text-center">Total</th>
+                    <th class="text-center">Nilai Tahap</th>
                     <th class="text-center">Status</th>
                     <th class="text-center">Aksi</th>
                 </tr>
@@ -188,6 +203,7 @@
                     $avColors = ['#667eea','#f5576c','#1cc88a','#f6c23e','#36b9cc','#cc0000'];
                     $avBg = $avColors[ord(strtoupper($p->nama_lengkap[0])) % count($avColors)];
                     $kkm = $tahapAktif->passing_grade ?? 70;
+                    $nilaiTersimpan = $h && $h->nilai_total !== null;
                 @endphp
                 <tr>
                     <td>
@@ -207,35 +223,19 @@
                         </span>
                     </td>
 
-                    @foreach(['nilai_pancasila','nilai_tiu','nilai_pbb','nilai_fisik','nilai_wawancara'] as $field)
                     <td class="text-center">
-                        @if($h && $h->$field !== null)
-                            <span class="nilai-box {{ $h->$field >= $kkm ? 'lolos' : 'gagal' }}">
-                                {{ $h->$field }}
+                        @if($nilaiTersimpan)
+                            <span class="nilai-box {{ $h->nilai_total >= $kkm ? 'lolos' : 'gagal' }}">
+                                {{ $h->nilai_total_huruf }}
+                                <small>({{ number_format($h->nilai_total, 0) }})</small>
                             </span>
                         @else
                             <span style="color:#ddd;">—</span>
                         @endif
                     </td>
-                    @endforeach
 
                     <td class="text-center">
-                        @if($h)
-                            <div style="font-weight:700;font-size:15px;color:{{ $h->nilai_total >= $kkm ? '#1cc88a' : '#e74a3b' }}">
-                                {{ $h->nilai_total }}
-                            </div>
-                            <div class="nilai-bar" style="width:60px;margin:0 auto;">
-                                <div class="nilai-bar-fill"
-                                     style="width:{{ min($h->nilai_total,100) }}%;background:{{ $h->nilai_total >= $kkm ? '#1cc88a' : '#e74a3b' }}">
-                                </div>
-                            </div>
-                        @else
-                            <span style="color:#ddd;">—</span>
-                        @endif
-                    </td>
-
-                    <td class="text-center">
-                        @if($h)
+                        @if($nilaiTersimpan)
                             <span class="badge badge-{{ $h->status === 'lolos' ? 'success' : 'danger' }} badge-pill px-3">
                                 <i class="fas fa-{{ $h->status === 'lolos' ? 'check' : 'times' }} mr-1"></i>
                                 {{ $h->status === 'lolos' ? 'Lolos' : 'Tidak Lolos' }}
@@ -247,19 +247,19 @@
 
                     <td class="text-center">
                         <a href="{{ route('admin.seleksi.input-nilai', [$p, $tahapAktif]) }}"
-                           class="btn btn-sm btn-{{ $h ? 'warning' : 'primary' }}"
+                           class="btn btn-sm btn-{{ $nilaiTersimpan ? 'warning' : 'primary' }}"
                            style="border-radius:8px;font-size:12px;"
-                           title="{{ $h ? 'Edit Nilai' : 'Input Nilai' }}">
-                            <i class="fas fa-{{ $h ? 'edit' : 'plus' }} mr-1"></i>
-                            {{ $h ? 'Edit' : 'Input' }}
+                           title="{{ $nilaiTersimpan ? 'Edit Nilai' : 'Input Nilai' }}">
+                            <i class="fas fa-{{ $nilaiTersimpan ? 'edit' : 'plus' }} mr-1"></i>
+                            {{ $nilaiTersimpan ? 'Edit' : 'Input' }}
                         </a>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="10" class="text-center py-5" style="color:#ccc;">
+                    <td colspan="5" class="text-center py-5" style="color:#ccc;">
                         <i class="fas fa-users-slash fa-2x d-block mb-2"></i>
-                        Belum ada peserta yang lolos administrasi
+                        Belum ada peserta berstatus Sudah Diverifikasi
                     </td>
                 </tr>
                 @endforelse
@@ -279,9 +279,8 @@
 @endif
 
 {{-- Modal Tambah Tahap --}}
-@php $rekrutmenObj = $rekrutmen->firstWhere('id', $rekrutmenId); @endphp
 @if($rekrutmenObj)
-<div class="modal fade" id="modalTambahTahap" tabindex="-1">
+<div class="modal fade" id="modalTambahTahap" tabindex="-1" data-backdrop="false">
     <div class="modal-dialog">
         <div class="modal-content" style="border-radius:14px;overflow:hidden;border:none;">
             <form action="{{ route('admin.seleksi.storeTahap', $rekrutmenObj) }}" method="POST">
@@ -291,32 +290,32 @@
                     <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
                 </div>
                 <div class="modal-body">
-                    <div class="form-group">
-                        <label class="font-weight-bold">Nama Tahap <span class="text-danger">*</span></label>
-                        <input type="text" name="nama" class="form-control"
-                               placeholder="Contoh: Tes Tertulis, Tes Fisik..." required>
+                    @if($errors->any())
+                    <div class="alert alert-danger">
+                        <ul class="mb-0 pl-3">
+                            @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
                     </div>
-                    <div class="row">
-                        <div class="col-6">
-                            <div class="form-group">
-                                <label class="font-weight-bold">Urutan <span class="text-danger">*</span></label>
-                                <input type="number" name="urutan" class="form-control"
-                                       value="{{ $tahapList->count() + 1 }}" min="1" required>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="form-group">
-                                <label class="font-weight-bold">KKM / Passing Grade</label>
-                                <input type="number" name="passing_grade" class="form-control"
-                                       value="70" min="0" max="100" step="0.01"
-                                       placeholder="0–100">
-                            </div>
-                        </div>
-                    </div>
+                    @endif
                     <div class="form-group">
-                        <label class="font-weight-bold">Deskripsi</label>
-                        <textarea name="deskripsi" class="form-control" rows="2"
-                                  placeholder="Keterangan tahap (opsional)"></textarea>
+                        <label class="font-weight-bold">Pilih Tahap <span class="text-danger">*</span></label>
+                        <select name="nama" class="form-control" required>
+                            <option value="">Pilih tahap penilaian</option>
+                            @foreach($tahapTersedia as $namaTahap)
+                            <option value="{{ $namaTahap }}" {{ old('nama') === $namaTahap ? 'selected' : '' }}>
+                                {{ $namaTahap }}
+                            </option>
+                            @endforeach
+                        </select>
+                        @error('nama')
+                        <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                    </div>
+                    <div class="alert alert-info mb-0 py-2">
+                        Pedoman nilai: A = Sangat Baik (100), B = Baik (85), C = Cukup (70),
+                        D = Kurang (55), E = Sangat Kurang (40). KKM otomatis 70 dan urutan tahap ditentukan otomatis.
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top:1px solid #f0f0f0;">
@@ -332,3 +331,13 @@
 @endif
 
 @endsection
+
+@if($errors->any() && $rekrutmenObj)
+@push('js')
+<script>
+$(function () {
+    $('#modalTambahTahap').modal('show');
+});
+</script>
+@endpush
+@endif
