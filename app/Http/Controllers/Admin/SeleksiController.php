@@ -8,6 +8,7 @@ use App\Models\Rekrutmen;
 use App\Models\SeleksiHasil;
 use App\Models\SeleksiTahap;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SeleksiController extends Controller
 {
@@ -17,32 +18,45 @@ class SeleksiController extends Controller
         $rekrutmenAktif = Rekrutmen::where('is_aktif', true)->first();
         $rekrutmenId    = $request->get('rekrutmen_id', $rekrutmenAktif?->id);
         $rekrutmen      = Rekrutmen::orderByDesc('tahun')->get();
-        $tahapList      = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)
-                            ->orderBy('urutan')->get();
-        $tahapAktif     = $request->filled('tahap_id')
-                            ? SeleksiTahap::find($request->tahap_id)
-                            : $tahapList->first();
+        $tahapList = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)
+            ->tahapPenilaian()
+            ->withCount(['hasilSeleksi as jumlah_dinilai' => fn($q) => $q
+                ->whereNotNull('nilai_total')
+                ->whereHas('pendaftaran', fn($p) => $p->dapatDinilai()),
+            ])
+            ->orderBy('urutan')
+            ->get();
+        $tahapAktif = $request->filled('tahap_id')
+            ? $tahapList->firstWhere('id', (int) $request->tahap_id)
+            : $tahapList->first();
+        $tahapAktif ??= $tahapList->first();
 
+        $jumlahPeserta = Pendaftaran::where('rekrutmen_id', $rekrutmenId)
+            ->dapatDinilai()
+            ->count();
         $peserta = collect();
         if ($tahapAktif) {
             $peserta = Pendaftaran::with([
                     'hasilSeleksi' => fn($q) => $q->where('seleksi_tahap_id', $tahapAktif->id)
                 ])
                 ->where('rekrutmen_id', $rekrutmenId)
-                ->where('status', '!=', 'menunggu')
+                ->dapatDinilai()
                 ->orderBy('nama_lengkap')
                 ->paginate(20)
                 ->withQueryString();
         }
 
         return view('admin.seleksi.index', compact(
-            'rekrutmen', 'rekrutmenId', 'tahapList', 'tahapAktif', 'peserta'
+            'rekrutmen', 'rekrutmenId', 'tahapList', 'tahapAktif', 'peserta',
+            'jumlahPeserta'
         ));
     }
 
     // ── Input Nilai ───────────────────────────────────────────────────
     public function inputNilai(Request $request, Pendaftaran $pendaftaran, SeleksiTahap $seleksiTahap)
     {
+        $this->ensureCanScore($pendaftaran, $seleksiTahap);
+
         $hasil = SeleksiHasil::firstOrNew([
             'pendaftaran_id'   => $pendaftaran->id,
             'seleksi_tahap_id' => $seleksiTahap->id,
@@ -55,43 +69,45 @@ class SeleksiController extends Controller
     // ── Simpan Nilai ──────────────────────────────────────────────────
     public function simpanNilai(Request $request, Pendaftaran $pendaftaran, SeleksiTahap $seleksiTahap)
     {
-        $data = $request->validate([
-            'nilai_pancasila' => 'nullable|numeric|min:0|max:100',
-            'nilai_tiu'       => 'nullable|numeric|min:0|max:100',
-            'nilai_pbb'       => 'nullable|numeric|min:0|max:100',
-            'nilai_fisik'     => 'nullable|numeric|min:0|max:100',
-            'nilai_wawancara' => 'nullable|numeric|min:0|max:100',
-            'catatan'         => 'nullable|string|max:1000',
-        ]);
+        $this->ensureCanScore($pendaftaran, $seleksiTahap);
 
-        $data['dinilai_oleh']     = auth()->id();
-        $data['seleksi_tahap_id'] = $seleksiTahap->id;
-        $data['pendaftaran_id']   = $pendaftaran->id;
+        $komponen = $seleksiTahap->komponen_penilaian;
+        $keys = array_column($komponen, 'key');
+        $rules = [
+            'nilai_komponen' => ['required', 'array:' . implode(',', $keys)],
+            'catatan' => 'nullable|string|max:1000',
+        ];
+        foreach ($keys as $key) {
+            $rules["nilai_komponen.$key"] = 'required|in:A,B,C,D,E';
+        }
 
-        // Hitung rata-rata komponen yang diisi
-        $komponen = array_filter([
-            $data['nilai_pancasila'] ?? null,
-            $data['nilai_tiu']       ?? null,
-            $data['nilai_pbb']       ?? null,
-            $data['nilai_fisik']     ?? null,
-            $data['nilai_wawancara'] ?? null,
-        ], fn($v) => $v !== null);
-
-        $data['nilai_total'] = empty($komponen)
-            ? 0
-            : round(array_sum($komponen) / count($komponen), 2);
-
-        $data['status'] = $data['nilai_total'] >= ($seleksiTahap->passing_grade ?? 70)
-            ? 'lolos' : 'tidak_lolos';
+        $data = $request->validate($rules);
+        $nilaiKomponen = $data['nilai_komponen'];
+        $nilai = round(array_sum(array_map(
+            fn($grade) => SeleksiHasil::GRADE_VALUES[$grade],
+            $nilaiKomponen
+        )) / count($nilaiKomponen), 2);
+        $hasilData = [
+            'nilai_komponen' => $nilaiKomponen,
+            'nilai_pancasila' => null,
+            'nilai_tiu' => null,
+            'nilai_pbb' => null,
+            'nilai_fisik' => null,
+            'nilai_wawancara' => null,
+            'nilai_total' => $nilai,
+            'catatan' => $data['catatan'] ?? null,
+            'dinilai_oleh' => auth()->id(),
+            'status' => $nilai >= ($seleksiTahap->passing_grade ?? 70)
+                ? 'lolos' : 'tidak_lolos',
+        ];
 
         SeleksiHasil::updateOrCreate(
             ['pendaftaran_id' => $pendaftaran->id, 'seleksi_tahap_id' => $seleksiTahap->id],
-            $data
+            $hasilData
         );
 
-        // Update nilai_akhir di pendaftaran (rata-rata semua tahap)
-        $rataRata = SeleksiHasil::where('pendaftaran_id', $pendaftaran->id)->avg('nilai_total');
-        $pendaftaran->update(['nilai_akhir' => round($rataRata, 2)]);
+        $pendaftaran->perbaruiKelulusanDariRataRata($pendaftaran->hitungNilaiAkhirSeleksi());
+        $pendaftaran->rekrutmen?->sembunyikanHasilAkhir();
 
         return redirect()->route('admin.seleksi.index', [
             'rekrutmen_id' => $pendaftaran->rekrutmen_id,
@@ -105,63 +121,134 @@ class SeleksiController extends Controller
         $rekrutmenId = $request->get('rekrutmen_id', Rekrutmen::where('is_aktif', true)->value('id'));
         $rekrutmen   = Rekrutmen::find($rekrutmenId);
 
-        $peserta = Pendaftaran::with(['hasilSeleksi.tahap'])
+        $tahapIds = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)->tahapPenilaian()->pluck('id');
+        $jumlahTahapPenilaian = $tahapIds->count();
+        $jumlahPesertaBelumLengkap = Pendaftaran::where('rekrutmen_id', $rekrutmenId)
+            ->dapatDinilai()
+            ->whereNull('nilai_akhir')
+            ->count();
+        $peserta = Pendaftaran::with([
+            'hasilSeleksi' => fn($q) => $q
+                ->whereIn('seleksi_tahap_id', $tahapIds)
+                ->whereNotNull('nilai_total'),
+            'hasilSeleksi.tahap',
+        ])
             ->where('rekrutmen_id', $rekrutmenId)
             ->orderByDesc('nilai_akhir')
             ->paginate(25)
             ->withQueryString();
 
         $rekrutmenList = Rekrutmen::orderByDesc('tahun')->get();
+        $nilaiAkhirLengkap = $jumlahTahapPenilaian > 0
+            ? SeleksiHasil::whereIn('seleksi_tahap_id', $tahapIds)
+                ->whereNotNull('nilai_total')
+                ->selectRaw('pendaftaran_id, ROUND(AVG(nilai_total), 2) as nilai_akhir')
+                ->groupBy('pendaftaran_id')
+                ->havingRaw('COUNT(DISTINCT seleksi_tahap_id) = ?', [$jumlahTahapPenilaian])
+                ->get()
+            : collect();
 
         return view('admin.seleksi.hasil-akhir', compact(
-            'peserta', 'rekrutmen', 'rekrutmenList', 'rekrutmenId'
+            'peserta', 'rekrutmen', 'rekrutmenList', 'rekrutmenId',
+            'jumlahTahapPenilaian', 'nilaiAkhirLengkap',
+            'jumlahPesertaBelumLengkap'
         ));
     }
 
-    // ── Proses Kelulusan ──────────────────────────────────────────────
-    public function prosesKelulusan(Request $request)
+    public function togglePengumumanHasilAkhir(Rekrutmen $rekrutmen)
     {
-        $request->validate([
-            'rekrutmen_id' => 'required|exists:rekrutmen,id',
-            'ids'          => 'nullable|array',
-            'ids.*'        => 'exists:pendaftaran,id',
-        ]);
+        if (!$rekrutmen->is_hasil_akhir_diumumkan) {
+            if (!$rekrutmen->seleksiTahap()->tahapPenilaian()->exists()) {
+                return back()->withErrors([
+                    'pengumuman' => 'Belum ada tahap penilaian untuk diumumkan.',
+                ]);
+            }
 
-        // Reset semua jadi tidak lulus
-        Pendaftaran::where('rekrutmen_id', $request->rekrutmen_id)
-            ->update(['is_lulus_final' => false, 'status' => 'tidak_lulus']);
-
-        // Yang dicentang → lulus
-        if (!empty($request->ids)) {
-            Pendaftaran::whereIn('id', $request->ids)->update([
-                'is_lulus_final'      => true,
-                'status'              => 'lulus',
-                'tanggal_lulus_final' => now(),
-            ]);
+            if (Pendaftaran::where('rekrutmen_id', $rekrutmen->id)
+                ->dapatDinilai()
+                ->whereNull('nilai_akhir')
+                ->exists()) {
+                return back()->withErrors([
+                    'pengumuman' => 'Lengkapi nilai semua peserta yang sudah diverifikasi sebelum mengumumkan hasil akhir.',
+                ]);
+            }
         }
 
-        $jumlah = count($request->ids ?? []);
-        return back()->with('success', "{$jumlah} peserta berhasil ditetapkan lulus.");
+        $diumumkan = !$rekrutmen->is_hasil_akhir_diumumkan;
+        $rekrutmen->update([
+            'is_hasil_akhir_diumumkan' => $diumumkan,
+            'tanggal_pengumuman_hasil_akhir' => $diumumkan ? now() : null,
+        ]);
+
+        return back()->with(
+            'success',
+            $diumumkan
+                ? 'Nilai rata-rata dan hasil kelulusan akhir sudah diumumkan kepada peserta.'
+                : 'Pengumuman hasil akhir disembunyikan dari peserta.'
+        );
     }
 
     // ── Tambah Tahap ──────────────────────────────────────────────────
     public function storeTahap(Request $request, Rekrutmen $rekrutmen)
     {
         $data = $request->validate([
-            'nama'          => 'required|string|max:255',
-            'urutan'        => 'required|integer|min:1',
-            'passing_grade' => 'nullable|numeric|min:0|max:100',
-            'deskripsi'     => 'nullable|string',
+            'nama' => [
+                'required',
+                Rule::in(SeleksiTahap::NAMA_TAHAP_PENILAIAN),
+                Rule::unique('seleksi_tahap', 'nama')
+                    ->where(fn ($query) => $query->where('rekrutmen_id', $rekrutmen->id)),
+            ],
         ]);
-        $rekrutmen->seleksiTahap()->create($data);
-        return back()->with('success', 'Tahap seleksi berhasil ditambahkan.');
+
+        $data['urutan'] = (int) $rekrutmen->seleksiTahap()->max('urutan') + 1;
+        $data['passing_grade'] = 70;
+        $data['komponen_nilai'] = SeleksiTahap::komponenUntukNama($data['nama']);
+        $tahap = $rekrutmen->seleksiTahap()->create($data);
+        $rekrutmen->sembunyikanHasilAkhir();
+
+        Pendaftaran::where('rekrutmen_id', $rekrutmen->id)
+            ->where(function ($query) {
+                $query->whereNotNull('nilai_akhir')
+                    ->orWhere('is_lulus_final', true)
+                    ->orWhere('status', 'lulus');
+            })
+            ->update([
+                'nilai_akhir' => null,
+                'is_lulus_final' => false,
+                'status' => 'diverifikasi',
+                'tanggal_lulus_final' => null,
+            ]);
+        Pendaftaran::where('rekrutmen_id', $rekrutmen->id)->update(['nilai_akhir' => null]);
+
+        return redirect()->route('admin.seleksi.index', [
+            'rekrutmen_id' => $rekrutmen->id,
+            'tahap_id' => $tahap->id,
+        ])->with('success', 'Tahap seleksi berhasil ditambahkan.');
+    }
+
+    private function ensureCanScore(Pendaftaran $pendaftaran, SeleksiTahap $seleksiTahap): void
+    {
+        abort_unless(
+            $pendaftaran->status === 'diverifikasi' || $pendaftaran->nilai_akhir !== null,
+            403,
+            'Peserta harus lolos administrasi sebelum dinilai.'
+        );
+        abort_unless(
+            (int) $seleksiTahap->rekrutmen_id === (int) $pendaftaran->rekrutmen_id
+                && !$seleksiTahap->isTahapAdministrasi(),
+            404
+        );
     }
 
     // ── Hapus Tahap ───────────────────────────────────────────────────
     public function destroyTahap(SeleksiTahap $seleksiTahap)
     {
+        $rekrutmenId = $seleksiTahap->rekrutmen_id;
+        $seleksiTahap->rekrutmen?->sembunyikanHasilAkhir();
         $seleksiTahap->hasilSeleksi()->delete();
         $seleksiTahap->delete();
+        Pendaftaran::perbaruiNilaiAkhirUntukRekrutmen($rekrutmenId);
+
         return back()->with('success', 'Tahap seleksi berhasil dihapus.');
     }
 

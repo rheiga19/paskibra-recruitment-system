@@ -39,7 +39,13 @@ class PendaftaranAdminController extends Controller
 
     public function show(Pendaftaran $pendaftaran)
     {
-        $pendaftaran->load(['user', 'rekrutmen', 'dokumen', 'hasilSeleksi.tahap']);
+        $pendaftaran->load([
+            'user',
+            'rekrutmen',
+            'dokumen',
+            'hasilSeleksi' => fn($q) => $q->whereHas('tahap', fn($t) => $t->tahapPenilaian()),
+            'hasilSeleksi.tahap',
+        ]);
         return view('admin.pendaftaran.show', compact('pendaftaran'));
     }
 

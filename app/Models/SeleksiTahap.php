@@ -8,6 +8,13 @@ class SeleksiTahap extends Model
 {
     protected $table = 'seleksi_tahap';
 
+    public const NAMA_TAHAP_PENILAIAN = [
+        'Tes Kebangsaan',
+        'Tes PBB',
+        'Tes Fisik',
+        'Wawancara',
+    ];
+
     protected $fillable = [
         'rekrutmen_id',
         'nama',
@@ -61,5 +68,57 @@ class SeleksiTahap extends Model
     public function jumlahPending(): int
     {
         return $this->hasil()->where('status', 'pending')->count();
+    }
+
+    public function isTahapAdministrasi(): bool
+    {
+        return in_array(strtolower(trim($this->nama)), ['administrasi', 'seleksi administrasi'], true);
+    }
+
+    public function scopeTahapPenilaian($query)
+    {
+        return $query->whereRaw(
+            'LOWER(TRIM(nama)) NOT IN (?, ?)',
+            ['administrasi', 'seleksi administrasi']
+        );
+    }
+
+    public static function komponenUntukNama(string $nama): array
+    {
+        $nama = strtolower(trim($nama));
+        $komponen = [];
+
+        if (str_contains($nama, 'kebangsaan')) {
+            $komponen[] = ['key' => 'kebangsaan', 'label' => 'Tes Kebangsaan'];
+        }
+        if (str_contains($nama, 'fisik')) {
+            $komponen = array_merge($komponen, [
+                ['key' => 'push_up', 'label' => 'Push Up'],
+                ['key' => 'lari', 'label' => 'Lari'],
+                ['key' => 'sit_up', 'label' => 'Sit Up'],
+            ]);
+        }
+        if (str_contains($nama, 'pbb')) {
+            $komponen[] = ['key' => 'pbb', 'label' => 'PBB'];
+        }
+        if (str_contains($nama, 'wawancara')) {
+            $komponen[] = ['key' => 'wawancara', 'label' => 'Wawancara'];
+        }
+        if (str_contains($nama, 'tiu')) {
+            $komponen[] = ['key' => 'tiu', 'label' => 'TIU'];
+        }
+        if (str_contains($nama, 'pancasila')) {
+            $komponen[] = ['key' => 'pancasila', 'label' => 'Pancasila'];
+        }
+
+        return $komponen ?: [[
+            'key' => 'nilai_tahap',
+            'label' => trim($nama) ?: 'Nilai Tahap',
+        ]];
+    }
+
+    public function getKomponenPenilaianAttribute(): array
+    {
+        return $this->komponen_nilai ?: self::komponenUntukNama($this->nama);
     }
 }

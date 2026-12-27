@@ -85,7 +85,7 @@
                 <div class="card-body">
                     @if($pendaftaran)
                         @php $st=['menunggu'=>'Menunggu','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus','tidak_lulus'=>'Tdk Lulus'] @endphp
-                        {{ $st[$pendaftaran->status] ?? $pendaftaran->status }}
+                        {{ $st[$pendaftaran->status_peserta] ?? $pendaftaran->status_peserta }}
                     @else
                         Belum Daftar
                     @endif
@@ -95,7 +95,7 @@
     </div>
     <div class="col-lg-3 col-md-6 col-sm-6 col-12">
         <div class="card card-statistic-1">
-            <div class="card-icon {{ $pendaftaran?->is_lulus_final ? 'bg-success' : 'bg-primary' }}">
+            <div class="card-icon {{ $pendaftaran?->hasil_akhir_diumumkan && $pendaftaran?->is_lulus_final ? 'bg-success' : 'bg-primary' }}">
                 <i class="fas fa-trophy"></i>
             </div>
             <div class="card-wrap">
@@ -103,7 +103,13 @@
                     <h4>Lulus Final</h4>
                 </div>
                 <div class="card-body">
-                    {{ $pendaftaran?->is_lulus_final ? 'Ya!' : '-' }}
+                    @if(!$pendaftaran?->hasil_akhir_diumumkan)
+                        Belum diumumkan
+                    @elseif($pendaftaran?->nilai_akhir === null)
+                        Belum ada hasil
+                    @else
+                        {{ $pendaftaran?->is_lulus_final ? 'Ya!' : 'Tidak' }}
+                    @endif
                 </div>
             </div>
         </div>
@@ -199,7 +205,7 @@
                             {{-- Step 4: Seleksi --}}
                             <tr>
                                 <td>
-                                    @if($pendaftaran?->is_lulus_final)
+                                    @if($pendaftaran?->hasil_akhir_diumumkan && $pendaftaran?->is_lulus_final)
                                         <div class="badge badge-success">4</div>
                                     @else
                                         <div class="badge badge-secondary">4</div>
@@ -233,6 +239,7 @@
                 @php
                     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
                     $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus','tidak_lulus'=>'Tidak Lulus'];
+                    $statusPeserta = $pendaftaran->status_peserta;
                 @endphp
                 <table class="table table-sm table-borderless mb-3">
                     <tr>
@@ -250,8 +257,8 @@
                     <tr>
                         <td class="text-muted">Status</td>
                         <td>
-                            <span class="badge badge-{{ $sc[$pendaftaran->status] ?? 'secondary' }}">
-                                {{ $sl[$pendaftaran->status] ?? $pendaftaran->status }}
+                            <span class="badge badge-{{ $sc[$statusPeserta] ?? 'secondary' }}">
+                                {{ $sl[$statusPeserta] ?? $statusPeserta }}
                             </span>
                         </td>
                     </tr>
@@ -261,7 +268,7 @@
                         <td><small class="text-danger">{{ $pendaftaran->catatan_verifikasi }}</small></td>
                     </tr>
                     @endif
-                    @if($pendaftaran->nilai_akhir ?? false)
+                    @if($pendaftaran->hasil_akhir_diumumkan && $pendaftaran->nilai_akhir !== null)
                     <tr>
                         <td class="text-muted">Nilai Akhir</td>
                         <td><strong class="text-primary">{{ number_format($pendaftaran->nilai_akhir, 2) }}</strong></td>
@@ -274,13 +281,13 @@
                        class="btn btn-danger btn-sm">
                         <i class="fas fa-file-alt mr-1"></i> Detail Pendaftaran
                     </a>
-                    @if(in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true))
+                    @if(in_array($statusPeserta, ['diverifikasi', 'lulus'], true))
                     <a href="{{ route('peserta.pendaftaran.kartu', $pendaftaran) }}"
                        class="btn btn-outline-success btn-sm">
                         <i class="fas fa-id-card mr-1"></i> Cetak Kartu Seleksi
                     </a>
                     @endif
-                    @if(in_array($pendaftaran->status, ['diverifikasi','lulus']))
+                    @if(in_array($statusPeserta, ['diverifikasi','lulus'], true))
                     <a href="{{ route('peserta.hasil.index') }}"
                        class="btn btn-outline-primary btn-sm">
                         <i class="fas fa-trophy mr-1"></i> Lihat Hasil Seleksi

@@ -212,12 +212,8 @@
                     <th style="width:50px;">#</th>
                     <th>Peserta</th>
                     <th>JK</th>
-                    <th class="text-center d-none d-md-table-cell">Pancasila</th>
-                    <th class="text-center d-none d-md-table-cell">TIU</th>
-                    <th class="text-center d-none d-md-table-cell">PBB</th>
-                    <th class="text-center d-none d-md-table-cell">Fisik</th>
-                    <th class="text-center d-none d-md-table-cell">Wawancara</th>
-                    <th class="text-center">Nilai Total</th>
+                    <th>Komponen</th>
+                    <th class="text-center">Nilai Tahap</th>
                     <th class="text-center">Hasil</th>
                 </tr>
             </thead>
@@ -228,7 +224,6 @@
                     $rankCls = match($rank) { 1=>'r1', 2=>'r2', 3=>'r3', default=>'rn' };
                     $avColors = ['#667eea','#f5576c','#1cc88a','#f6c23e','#36b9cc','#cc0000'];
                     $avBg = $avColors[ord(strtoupper($h->pendaftaran->nama_lengkap[0])) % count($avColors)];
-                    $kkm = $tahapAktif?->passing_grade ?? 70;
                     $lolos = $h->status === 'lolos';
                 @endphp
                 <tr class="{{ $lolos ? 'row-lolos' : '' }}"
@@ -260,21 +255,20 @@
                         </span>
                     </td>
 
-                    @foreach(['nilai_pancasila','nilai_tiu','nilai_pbb','nilai_fisik','nilai_wawancara'] as $field)
-                    <td class="text-center d-none d-md-table-cell">
-                        @if($h->$field !== null)
-                            <span style="font-size:13px;font-weight:600;color:{{ $h->$field >= $kkm ? '#1cc88a':'#e74a3b' }}">
-                                {{ $h->$field }}
+                    <td>
+                        @foreach($h->tahap?->komponen_penilaian ?? [] as $komponen)
+                            <span class="badge badge-light">
+                                {{ $komponen['label'] }}: {{ data_get($h->nilai_komponen, $komponen['key'], '-') }}
                             </span>
-                        @else
-                            <span style="color:#ddd;">—</span>
-                        @endif
+                        @endforeach
                     </td>
-                    @endforeach
 
                     <td class="text-center">
                         <div style="font-size:18px;font-weight:800;color:{{ $lolos?'#1cc88a':'#e74a3b' }};">
-                            {{ number_format($h->nilai_total, 1) }}
+                            {{ $h->nilai_total_huruf }}
+                        </div>
+                        <div class="text-muted" style="font-size:11px;">
+                            {{ number_format($h->nilai_total, 0) }} / 100
                         </div>
                         <div class="mini-bar" style="margin:0 auto;">
                             <div class="mini-bar-fill"
@@ -297,7 +291,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="10" class="text-center py-5" style="color:#ccc;">
+                    <td colspan="6" class="text-center py-5" style="color:#ccc;">
                         <i class="fas fa-inbox fa-2x d-block mb-2"></i>
                         Belum ada data nilai
                     </td>

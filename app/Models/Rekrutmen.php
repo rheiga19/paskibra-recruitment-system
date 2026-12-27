@@ -19,12 +19,16 @@ class Rekrutmen extends Model
         'kuota_putri',
         'syarat',
         'catatan',
+        'is_hasil_akhir_diumumkan',
+        'tanggal_pengumuman_hasil_akhir',
     ];
 
     protected $casts = [
         'tanggal_buka'  => 'date',
         'tanggal_tutup' => 'date',
         'is_aktif'      => 'boolean',
+        'is_hasil_akhir_diumumkan' => 'boolean',
+        'tanggal_pengumuman_hasil_akhir' => 'datetime',
     ];
 
     // ─── Relasi ───────────────────────────────────────────────────
@@ -87,5 +91,17 @@ class Rekrutmen extends Model
     public function scopeAktif($query)
     {
         return $query->where('is_aktif', true);
+    }
+
+    public function sembunyikanHasilAkhir(): void
+    {
+        if (!$this->is_hasil_akhir_diumumkan) {
+            return;
+        }
+
+        $this->update([
+            'is_hasil_akhir_diumumkan' => false,
+            'tanggal_pengumuman_hasil_akhir' => null,
+        ]);
     }
 }

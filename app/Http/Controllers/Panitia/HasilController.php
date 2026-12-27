@@ -17,13 +17,17 @@ class HasilController extends Controller
         $rekrutmenList  = Rekrutmen::orderByDesc('tahun')->get();
         $rekrutmen      = Rekrutmen::find($rekrutmenId);
 
-        $tahapList  = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)->orderBy('urutan')->get();
+        $tahapList = SeleksiTahap::where('rekrutmen_id', $rekrutmenId)
+            ->tahapPenilaian()
+            ->orderBy('urutan')
+            ->get();
         $tahapAktif = $request->filled('tahap_id')
-            ? SeleksiTahap::find($request->tahap_id)
+            ? $tahapList->firstWhere('id', (int) $request->tahap_id)
             : null;
 
-        $query = SeleksiHasil::with('pendaftaran')
+        $query = SeleksiHasil::with(['pendaftaran', 'tahap'])
             ->whereHas('pendaftaran', fn($q) => $q->where('rekrutmen_id', $rekrutmenId))
+            ->whereHas('tahap', fn($q) => $q->tahapPenilaian())
             ->whereNotNull('nilai_total')
             ->orderByDesc('nilai_total');
 

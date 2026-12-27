@@ -13,17 +13,28 @@ class HasilAbsensiController extends Controller
     {
         $user        = auth()->user();
         $pendaftaran = Pendaftaran::where('user_id', $user->id)->latest()->first();
+        $pendaftaran?->loadMissing('rekrutmen');
+        $pengumumanHasilAkhir = $pendaftaran?->hasil_akhir_diumumkan ?? false;
 
         $hasilList = [];
         if ($pendaftaran) {
             $hasilList = $pendaftaran->hasilSeleksi()
                 ->with('tahap')
-                ->whereHas('tahap', fn($q) => $q->where('is_diumumkan', true))
-                ->orderBy('created_at')
-                ->get();
+                ->whereNotNull('nilai_total')
+                ->whereHas('tahap', function ($query) use ($pengumumanHasilAkhir) {
+                    $query->tahapPenilaian();
+                    if (!$pengumumanHasilAkhir) {
+                        $query->where('is_diumumkan', true);
+                    }
+                })
+                ->get()
+                ->sortBy(fn ($hasil) => $hasil->tahap?->urutan)
+                ->values();
         }
 
-        return view('peserta.hasil.hasil-seleksi', compact('pendaftaran', 'hasilList'));
+        return view('peserta.hasil.hasil-seleksi', compact(
+            'pendaftaran', 'hasilList', 'pengumumanHasilAkhir'
+        ));
     }
 
     public function kartuAnggota()
@@ -31,7 +42,7 @@ class HasilAbsensiController extends Controller
         $user      = auth()->user();
         $rekrutmen = Rekrutmen::where('is_aktif', true)->first();
 
-        $pendaftaran = Pendaftaran::with(['dokumen'])
+        $pendaftaran = Pendaftaran::with(['dokumen', 'user.dokumen'])
             ->where('user_id', $user->id)
             ->where('is_lulus_final', true)
             ->when($rekrutmen, fn($q) => $q->where('rekrutmen_id', $rekrutmen->id))

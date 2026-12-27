@@ -32,7 +32,7 @@
         <a href="{{ route('peserta.dashboard') }}" class="btn btn-primary">Kembali ke Dashboard</a>
     </div>
 </div>
-@elseif($hasilList->isEmpty())
+@elseif($hasilList->isEmpty() && !$pengumumanHasilAkhir)
 <div class="card hasil-card text-center">
     <div class="card-body py-5">
         <i class="fas fa-hourglass-half fa-4x mb-3" style="opacity:.3;color:#f6a821;"></i>
@@ -44,7 +44,14 @@
 @else
 <div class="row">
     <div class="col-lg-8">
-        {{-- Hasil Per Tahap --}}
+        @if($pengumumanHasilAkhir && $pendaftaran->nilai_akhir !== null)
+        <div class="alert alert-info">
+            Nilai rata-rata dan status kelulusan sudah diumumkan. Berikut rekap nilai untuk setiap tahap seleksi.
+        </div>
+        @endif
+        @if($hasilList->isNotEmpty())
+        <h4 class="mb-3">Rekap Nilai per Tahap</h4>
+        @endif
         @foreach($hasilList as $hasil)
         @php
             $lolos = $hasil->status === 'lolos';
@@ -69,31 +76,26 @@
             </div>
             <div class="card-body">
                 <div class="row text-center">
-                    @if($hasil->nilai_total)
-                    <div class="col-4">
+                    @if($hasil->nilai_total !== null)
+                    <div class="col-12 col-md-6">
                         <div class="nilai-badge {{ $lolos ? 'nilai-lolos' : 'nilai-tidak' }} w-100">
-                            <span style="font-size:28px;">{{ number_format($hasil->nilai_total, 1) }}</span>
-                            <span style="font-size:10px;opacity:.7;">NILAI TOTAL</span>
-                        </div>
-                    </div>
-                    @endif
-                    @if($hasil->nilai_fisik)
-                    <div class="col-4">
-                        <div class="nilai-badge nilai-menunggu w-100">
-                            <span style="font-size:24px;">{{ number_format($hasil->nilai_fisik, 1) }}</span>
-                            <span style="font-size:10px;">FISIK</span>
-                        </div>
-                    </div>
-                    @endif
-                    @if($hasil->nilai_wawancara)
-                    <div class="col-4">
-                        <div class="nilai-badge nilai-menunggu w-100">
-                            <span style="font-size:24px;">{{ number_format($hasil->nilai_wawancara, 1) }}</span>
-                            <span style="font-size:10px;">WAWANCARA</span>
+                            <span style="font-size:28px;">{{ $hasil->nilai_total_huruf }}</span>
+                            <span style="font-size:10px;opacity:.7;">
+                                NILAI TAHAP · {{ number_format($hasil->nilai_total, 0) }}/100
+                            </span>
                         </div>
                     </div>
                     @endif
                 </div>
+                @if($tahap && $hasil->nilai_komponen)
+                <div class="mt-3">
+                    @foreach($tahap->komponen_penilaian as $komponen)
+                    <span class="badge badge-light mr-1">
+                        {{ $komponen['label'] }}: {{ data_get($hasil->nilai_komponen, $komponen['key'], '-') }}
+                    </span>
+                    @endforeach
+                </div>
+                @endif
                 @if($hasil->catatan)
                 <div class="alert alert-light mt-3 mb-0 py-2">
                     <i class="fas fa-comment-alt mr-1 text-muted"></i>
@@ -114,27 +116,31 @@
                     <div style="font-size:11px;color:#aaa;letter-spacing:1px;">NO. PENDAFTARAN</div>
                     <div style="font-size:18px;font-weight:800;color:#cc0000;">{{ $pendaftaran->no_pendaftaran }}</div>
                 </div>
-                @if($pendaftaran->nilai_akhir)
+                @if($pengumumanHasilAkhir && $pendaftaran->nilai_akhir !== null)
                 <div class="text-center mb-3">
                     <div style="font-size:11px;color:#aaa;letter-spacing:1px;">NILAI AKHIR</div>
                     <div style="font-size:40px;font-weight:900;color:#cc0000;">{{ number_format($pendaftaran->nilai_akhir, 2) }}</div>
                 </div>
                 @endif
                 <div class="text-center">
-                    @if($pendaftaran->is_lulus_final)
+                    @if(!$pengumumanHasilAkhir)
+                    <div class="alert alert-warning py-2 mb-0">
+                        <i class="fas fa-hourglass-half mr-1"></i>
+                        Nilai rata-rata dan hasil kelulusan akhir belum diumumkan.
+                    </div>
+                    @elseif($pendaftaran->nilai_akhir === null)
+                    <div class="alert alert-info py-2 mb-0">
+                        Belum ada nilai akhir untuk pendaftaran ini.
+                    </div>
+                    @elseif($pendaftaran->is_lulus_final)
                     <div class="alert alert-success py-2 mb-0">
                         <i class="fas fa-star mr-1"></i>
                         <strong>SELAMAT! Kamu Lulus!</strong>
                     </div>
-                    @elseif($pendaftaran->status === 'tidak_lulus')
+                    @else
                     <div class="alert alert-danger py-2 mb-0">
                         <i class="fas fa-times-circle mr-1"></i>
-                        Belum berhasil. Semangat!
-                    </div>
-                    @else
-                    <div class="alert alert-warning py-2 mb-0">
-                        <i class="fas fa-hourglass-half mr-1"></i>
-                        Proses seleksi masih berlangsung
+                        Tidak lulus berdasarkan nilai rata-rata. Semangat!
                     </div>
                     @endif
                 </div>

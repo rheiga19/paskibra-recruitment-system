@@ -23,6 +23,16 @@
             </div>
             <div class="card-body">
 
+                @if($errors->any())
+                <div class="alert alert-danger">
+                    <ul class="mb-0 pl-3">
+                        @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                @endif
+
                 {{-- Info peserta --}}
                 <div class="alert alert-light border mb-4">
                     <div class="row">
@@ -59,58 +69,40 @@
                 <form action="{{ route('panitia.seleksi.simpan', [$pendaftaran, $tahap]) }}" method="POST">
                     @csrf @method('PUT')
 
+                    <div class="alert alert-info py-2">
+                        Pedoman nilai: A = Sangat Baik (100), B = Baik (85), C = Cukup (70),
+                        D = Kurang (55), E = Sangat Kurang (40). Nilai tahap adalah rata-rata seluruh komponennya.
+                    </div>
+                    @if($hasil->nilai_total !== null && empty($hasil->nilai_komponen))
+                    <div class="alert alert-warning">
+                        Nilai tahap ini masih memakai format lama. Pilih nilai A–E untuk setiap komponen agar tersimpan dalam format baru.
+                    </div>
+                    @endif
                     <div class="row">
+                        @foreach($tahap->komponen_penilaian as $komponen)
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>Nilai Pancasila / Kebangsaan</label>
-                                <input type="number" name="nilai_pancasila"
-                                       class="form-control nilai-input"
-                                       value="{{ old('nilai_pancasila', $hasil->nilai_pancasila) }}"
-                                       min="0" max="100" step="0.01" placeholder="0 – 100">
+                                <label>{{ $komponen['label'] }}</label>
+                                <select name="nilai_komponen[{{ $komponen['key'] }}]"
+                                        class="form-control nilai-input"
+                                        data-key="{{ $komponen['key'] }}" required>
+                                    <option value="">Pilih nilai</option>
+                                    @foreach(\App\Models\SeleksiHasil::GRADE_VALUES as $huruf => $angka)
+                                    <option value="{{ $huruf }}"
+                                        {{ old('nilai_komponen.' . $komponen['key'], data_get($hasil->nilai_komponen, $komponen['key'])) === $huruf ? 'selected' : '' }}>
+                                        {{ $huruf }} — {{ \App\Models\SeleksiHasil::GRADE_LABELS[$huruf] }} ({{ $angka }})
+                                    </option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
+                        @endforeach
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>Nilai TIU</label>
-                                <input type="number" name="nilai_tiu"
-                                       class="form-control nilai-input"
-                                       value="{{ old('nilai_tiu', $hasil->nilai_tiu) }}"
-                                       min="0" max="100" step="0.01" placeholder="0 – 100">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Nilai PBB</label>
-                                <input type="number" name="nilai_pbb"
-                                       class="form-control nilai-input"
-                                       value="{{ old('nilai_pbb', $hasil->nilai_pbb) }}"
-                                       min="0" max="100" step="0.01" placeholder="0 – 100">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Nilai Fisik</label>
-                                <input type="number" name="nilai_fisik"
-                                       class="form-control nilai-input"
-                                       value="{{ old('nilai_fisik', $hasil->nilai_fisik) }}"
-                                       min="0" max="100" step="0.01" placeholder="0 – 100">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Nilai Wawancara</label>
-                                <input type="number" name="nilai_wawancara"
-                                       class="form-control nilai-input"
-                                       value="{{ old('nilai_wawancara', $hasil->nilai_wawancara) }}"
-                                       min="0" max="100" step="0.01" placeholder="0 – 100">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Nilai Total <small class="text-muted">(otomatis)</small></label>
+                                <label>Nilai / Hasil Tahap <small class="text-muted">(otomatis)</small></label>
                                 <input type="text" id="nilaiTotal"
                                        class="form-control bg-light" readonly
-                                       placeholder="Akan dihitung otomatis">
+                                       placeholder="Nilai huruf dan status berdasarkan KKM">
                             </div>
                         </div>
                     </div>
@@ -143,29 +135,36 @@
 @push('js')
 <script>
     const kkm    = {{ $tahap->passing_grade ?? 70 }};
-    const fields = ['nilai_pancasila', 'nilai_tiu', 'nilai_pbb', 'nilai_fisik', 'nilai_wawancara'];
+    const gradeValues = { A: 100, B: 85, C: 70, D: 55, E: 40 };
+    const gradeFromScore = score => score >= 92.5 ? 'A'
+        : score >= 77.5 ? 'B'
+        : score >= 62.5 ? 'C'
+        : score >= 47.5 ? 'D'
+        : 'E';
 
     function hitungTotal() {
-        const vals = fields
-            .map(f => parseFloat(document.querySelector(`[name="${f}"]`).value))
-            .filter(v => !isNaN(v));
+        const inputs = [...document.querySelectorAll('.nilai-input')];
+        const values = inputs
+            .map(input => input.value ? gradeValues[input.value] : null)
+            .filter(value => value !== null);
 
         const el = document.getElementById('nilaiTotal');
 
-        if (!vals.length) {
+        if (!inputs.length || values.length !== inputs.length) {
             el.value     = '';
             el.className = 'form-control bg-light';
             return;
         }
 
-        const total = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
-        const lolos = parseFloat(total) >= kkm;
+        const nilai = values.reduce((sum, value) => sum + value, 0) / values.length;
+        const huruf = gradeFromScore(nilai);
+        const lolos = nilai >= kkm;
 
-        el.value     = total + ' — ' + (lolos ? '✅ Lolos' : '❌ Tidak Lolos');
+        el.value     = `${huruf} (${nilai.toFixed(2)}) — ${lolos ? '✅ Lolos' : '❌ Tidak Lolos'}`;
         el.className = 'form-control bg-light font-weight-bold ' + (lolos ? 'text-success' : 'text-danger');
     }
 
-    document.querySelectorAll('.nilai-input').forEach(el => el.addEventListener('input', hitungTotal));
+    document.querySelectorAll('.nilai-input').forEach(input => input.addEventListener('change', hitungTotal));
     hitungTotal();
 </script>
 @endpush

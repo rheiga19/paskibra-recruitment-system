@@ -45,6 +45,7 @@
 @php
     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
     $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
+    $statusPeserta = $pendaftaran->status_peserta;
 @endphp
 
 <div class="row">
@@ -61,10 +62,10 @@
                         <div class="text-muted small">Didaftarkan: {{ $pendaftaran->created_at->format('d M Y, H:i') }} WIB</div>
                     </div>
                     <div class="text-right">
-                        <span class="badge badge-{{ $sc[$pendaftaran->status] ?? 'secondary' }} px-3 py-2" style="font-size:13px;border-radius:10px;">
-                            {{ $sl[$pendaftaran->status] ?? $pendaftaran->status }}
+                        <span class="badge badge-{{ $sc[$statusPeserta] ?? 'secondary' }} px-3 py-2" style="font-size:13px;border-radius:10px;">
+                            {{ $sl[$statusPeserta] ?? $statusPeserta }}
                         </span>
-                        @if(in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true))
+                        @if(in_array($statusPeserta, ['diverifikasi', 'lulus'], true))
                         <div class="mt-2">
                             <a href="{{ route('peserta.pendaftaran.kartu', $pendaftaran) }}"
                                class="btn btn-sm btn-outline-danger" style="border-radius:8px;">
@@ -174,21 +175,25 @@
                         ],
                         [
                             'label' => 'Verifikasi Administrasi',
-                            'sub'   => in_array($pendaftaran->status, ['diverifikasi','lulus','tidak_lulus']) ? 'Selesai' : 'Menunggu',
-                            'done'  => in_array($pendaftaran->status, ['diverifikasi','lulus','tidak_lulus']),
-                            'aktif' => $pendaftaran->status === 'menunggu',
+                            'sub'   => in_array($statusPeserta, ['diverifikasi','lulus','tidak_lulus']) ? 'Selesai' : 'Menunggu',
+                            'done'  => in_array($statusPeserta, ['diverifikasi','lulus','tidak_lulus']),
+                            'aktif' => $statusPeserta === 'menunggu',
                         ],
                         [
                             'label' => 'Proses Seleksi',
-                            'sub'   => in_array($pendaftaran->status, ['lulus','tidak_lulus'])
+                            'sub'   => in_array($statusPeserta, ['lulus','tidak_lulus'])
                                 ? 'Selesai'
-                                : ($pendaftaran->status === 'diverifikasi' ? 'Menunggu dimulai' : 'Menunggu verifikasi'),
-                            'done'  => in_array($pendaftaran->status, ['lulus','tidak_lulus']),
+                                : ($statusPeserta === 'diverifikasi' ? 'Menunggu dimulai' : 'Menunggu verifikasi'),
+                            'done'  => in_array($statusPeserta, ['lulus','tidak_lulus']),
                         ],
                         [
                             'label' => 'Pengumuman Final',
-                            'sub'   => $pendaftaran->is_lulus_final ? '🎉 Selamat, kamu lulus!' : 'Belum diumumkan',
-                            'done'  => (bool) $pendaftaran->is_lulus_final,
+                            'sub'   => !$pendaftaran->hasil_akhir_diumumkan
+                                ? 'Belum diumumkan'
+                                : ($pendaftaran->nilai_akhir === null
+                                    ? 'Belum ada nilai akhir'
+                                    : ($pendaftaran->is_lulus_final ? '🎉 Selamat, kamu lulus!' : 'Tidak lulus')),
+                            'done'  => $pendaftaran->hasil_akhir_diumumkan && $pendaftaran->nilai_akhir !== null,
                         ],
                     ];
                 @endphp
@@ -207,7 +212,7 @@
         </div>
 
         {{-- Nilai Akhir --}}
-        @if($pendaftaran->nilai_akhir)
+        @if($pendaftaran->hasil_akhir_diumumkan && $pendaftaran->nilai_akhir !== null)
         <div class="card info-card mb-3 text-center">
             <div class="card-body py-4">
                 <div style="font-size:11px;color:#aaa;letter-spacing:1px;">NILAI AKHIR SELEKSI</div>
@@ -222,7 +227,7 @@
         @endif
 
         {{-- Lulus Final --}}
-        @if($pendaftaran->is_lulus_final)
+        @if($pendaftaran->hasil_akhir_diumumkan && $pendaftaran->is_lulus_final)
         <div class="card info-card mb-3" style="border:2px solid #1cc88a;">
             <div class="card-body text-center py-3">
                 <div style="font-size:32px;">🎉</div>

@@ -15,8 +15,9 @@
     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
     $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
     $si = ['menunggu'=>'clock','diverifikasi'=>'check-circle','lulus'=>'trophy','tidak_lulus'=>'times-circle','ditolak'=>'ban'];
+    $statusPeserta = $p->status_peserta;
 @endphp
-<div class="card mb-3" style="border-left:4px solid {{ $p->status === 'lulus' ? '#1cc88a' : ($p->status === 'menunggu' ? '#f6a821' : ($p->status === 'diverifikasi' ? '#36b9cc' : '#e74a3b')) }}">
+<div class="card mb-3" style="border-left:4px solid {{ $statusPeserta === 'lulus' ? '#1cc88a' : ($statusPeserta === 'menunggu' ? '#f6a821' : ($statusPeserta === 'diverifikasi' ? '#36b9cc' : '#e74a3b')) }}">
     <div class="card-body">
         <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
             <div>
@@ -28,9 +29,9 @@
                     Didaftarkan {{ $p->created_at->translatedFormat('d F Y, H:i') }}
                 </div>
             </div>
-            <span class="badge badge-{{ $sc[$p->status] ?? 'secondary' }} px-3 py-2" style="font-size:12px;border-radius:10px;">
-                <i class="fas fa-{{ $si[$p->status] ?? 'circle' }} mr-1"></i>
-                {{ $sl[$p->status] ?? $p->status }}
+            <span class="badge badge-{{ $sc[$statusPeserta] ?? 'secondary' }} px-3 py-2" style="font-size:12px;border-radius:10px;">
+                <i class="fas fa-{{ $si[$statusPeserta] ?? 'circle' }} mr-1"></i>
+                {{ $sl[$statusPeserta] ?? $statusPeserta }}
             </span>
         </div>
 
@@ -38,7 +39,7 @@
         <div class="d-flex align-items-center mt-3" style="gap:0">
             @php
                 $steps   = ['menunggu','diverifikasi','lulus'];
-                $currIdx = array_search($p->status, $steps);
+                $currIdx = array_search($statusPeserta, $steps);
                 $labels  = ['Mendaftar','Verifikasi','Lulus'];
             @endphp
             @foreach($steps as $i => $step)
@@ -48,7 +49,7 @@
                      style="width:28px;height:28px;background:{{ $done ? '#1cc88a' : '#e0e0e0' }};margin:0 auto;font-size:11px">
                     <i class="fas fa-{{ $done ? 'check' : 'circle' }} fa-xs"></i>
                 </div>
-                <div style="font-size:10px;color:{{ $done ? '#1cc88a' : '#aaa' }};margin-top:4px;font-weight:{{ $p->status===$step?'700':'400' }}">
+                <div style="font-size:10px;color:{{ $done ? '#1cc88a' : '#aaa' }};margin-top:4px;font-weight:{{ $statusPeserta===$step?'700':'400' }}">
                     {{ $labels[$i] }}
                 </div>
             </div>
@@ -70,7 +71,7 @@
                class="btn btn-sm btn-outline-primary" style="border-radius:8px;">
                 <i class="fas fa-eye mr-1"></i> Lihat Detail
             </a>
-            @if(in_array($p->status, ['diverifikasi', 'lulus'], true))
+            @if(in_array($statusPeserta, ['diverifikasi', 'lulus'], true))
             <a href="{{ route('peserta.pendaftaran.kartu', $p) }}"
                class="btn btn-sm btn-outline-danger ml-1" style="border-radius:8px;">
                 <i class="fas fa-print mr-1"></i> Cetak Kartu

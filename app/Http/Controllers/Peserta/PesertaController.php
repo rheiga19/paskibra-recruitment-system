@@ -371,7 +371,7 @@ class PesertaController extends Controller
         if ($pendaftaran) {
             $hasilList = $pendaftaran->hasilSeleksi()
                 ->with('tahap')
-                ->whereHas('tahap', fn($q) => $q->where('is_diumumkan', true))
+                ->whereHas('tahap', fn($q) => $q->tahapPenilaian()->where('is_diumumkan', true))
                 ->orderBy('created_at')
                 ->get();
         }

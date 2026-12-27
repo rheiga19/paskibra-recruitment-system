@@ -50,11 +50,6 @@
     display: inline-flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 12px; color: #fff; flex-shrink: 0; }
 
-/* Checkbox custom */
-.cb-wrap input[type="checkbox"] {
-    width: 18px; height: 18px; cursor: pointer; accent-color: #cc0000;
-}
-
 /* Summary strip */
 .summary-strip {
     display: flex; gap: 16px; flex-wrap: wrap;
@@ -96,28 +91,55 @@
 </div>
 
 @if($rekrutmen)
+@if(session('success'))
+<div class="alert alert-success">{{ session('success') }}</div>
+@endif
+@if($errors->any())
+<div class="alert alert-danger">
+    @foreach($errors->all() as $error)
+        <div>{{ $error }}</div>
+    @endforeach
+</div>
+@endif
+
 @php
-    $jumlahLulus     = $peserta->where('is_lulus_final', true)->count();
-    $jumlahTidakLulus = $peserta->where('is_lulus_final', false)->count();
-    $rataRata        = $peserta->avg('nilai_akhir');
+    $jumlahLulus = $nilaiAkhirLengkap
+        ->filter(fn ($hasil) => (float) $hasil->nilai_akhir >= \App\Models\SeleksiHasil::NILAI_KKM_AKHIR)
+        ->count();
+    $jumlahTidakLulus = $nilaiAkhirLengkap->count() - $jumlahLulus;
+    $rataRata = $nilaiAkhirLengkap->avg('nilai_akhir');
 @endphp
 
-<form action="{{ route('admin.seleksi.proses-kelulusan') }}" method="POST" id="formLulus">
-    @csrf
-    <input type="hidden" name="rekrutmen_id" value="{{ $rekrutmen->id }}">
-
-    <div class="card ha-card">
-        {{-- Header --}}
-        <div class="ha-card-head">
-            <h5>
-                <i class="fas fa-trophy mr-2" style="color:#cc0000"></i>
-                {{ $rekrutmen->nama }} — Peringkat Peserta
-            </h5>
-            <button type="submit" class="btn btn-success" style="border-radius:8px;"
-                    onclick="return confirm('Tetapkan kelulusan sesuai pilihan?')">
-                <i class="fas fa-check-double mr-1"></i> Tetapkan Kelulusan
-            </button>
+<div class="card ha-card">
+    {{-- Header --}}
+    <div class="ha-card-head">
+        <h5>
+            <i class="fas fa-trophy mr-2" style="color:#cc0000"></i>
+            {{ $rekrutmen->nama }} — Hasil Akhir Berdasarkan Rata-rata
+        </h5>
+        <div class="d-flex align-items-center flex-wrap" style="gap:10px;">
+            @if($rekrutmen->is_hasil_akhir_diumumkan)
+                <span class="badge badge-success">
+                    Diumumkan{{ $rekrutmen->tanggal_pengumuman_hasil_akhir ? ' · ' . $rekrutmen->tanggal_pengumuman_hasil_akhir->format('d M Y H:i') : '' }}
+                </span>
+            @elseif($jumlahPesertaBelumLengkap > 0)
+                <span class="badge badge-warning">
+                    {{ $jumlahPesertaBelumLengkap }} peserta belum lengkap nilainya
+                </span>
+            @endif
+            <form action="{{ route('admin.seleksi.toggle-pengumuman-hasil-akhir', $rekrutmen) }}" method="POST">
+                @csrf
+                @method('PATCH')
+                <button type="submit"
+                        class="btn btn-{{ $rekrutmen->is_hasil_akhir_diumumkan ? 'outline-danger' : 'success' }}"
+                        {{ !$rekrutmen->is_hasil_akhir_diumumkan && ($jumlahTahapPenilaian === 0 || $jumlahPesertaBelumLengkap > 0) ? 'disabled' : '' }}
+                        onclick="return confirm('{{ $rekrutmen->is_hasil_akhir_diumumkan ? 'Sembunyikan nilai rata-rata dan hasil kelulusan dari peserta?' : 'Umumkan nilai rata-rata dan hasil kelulusan kepada peserta?' }}')">
+                    <i class="fas fa-{{ $rekrutmen->is_hasil_akhir_diumumkan ? 'eye-slash' : 'bullhorn' }} mr-1"></i>
+                    {{ $rekrutmen->is_hasil_akhir_diumumkan ? 'Sembunyikan Pengumuman' : 'Umumkan ke Peserta' }}
+                </button>
+            </form>
         </div>
+    </div>
 
         {{-- Summary --}}
         <div class="summary-strip">
@@ -137,6 +159,10 @@
                 <div class="val" style="color:#667eea;">{{ $rataRata ? number_format($rataRata, 1) : '—' }}</div>
                 <div class="lbl">Rata-rata Nilai</div>
             </div>
+            <div class="summary-item">
+                <div class="val" style="color:#999;">{{ $jumlahPesertaBelumLengkap }}</div>
+                <div class="lbl">Nilai Belum Lengkap</div>
+            </div>
         </div>
 
         {{-- Tabel --}}
@@ -144,7 +170,6 @@
             <table class="table ha-table mb-0">
                 <thead>
                     <tr>
-                        <th class="cb-wrap"><input type="checkbox" id="checkAll"></th>
                         <th>#</th>
                         <th>Peserta</th>
                         <th>JK</th>
@@ -160,12 +185,11 @@
                         $rankCls = $rank <= 3 ? "rank-{$rank}" : 'rank-n';
                         $avColors = ['#667eea','#f5576c','#1cc88a','#f6c23e','#36b9cc','#cc0000'];
                         $avBg = $avColors[ord(strtoupper($p->nama_lengkap[0])) % count($avColors)];
+                        $nilaiAkhir = $nilaiAkhirLengkap->firstWhere('pendaftaran_id', $p->id)?->nilai_akhir;
+                        $lulusFinal = $nilaiAkhir !== null
+                            && (float) $nilaiAkhir >= \App\Models\SeleksiHasil::NILAI_KKM_AKHIR;
                     @endphp
-                    <tr class="{{ $p->is_lulus_final ? 'lulus-row' : '' }}">
-                        <td class="cb-wrap">
-                            <input type="checkbox" name="ids[]" value="{{ $p->id }}"
-                                   {{ $p->is_lulus_final ? 'checked' : '' }}>
-                        </td>
+                    <tr class="{{ $lulusFinal ? 'lulus-row' : '' }}">
                         <td>
                             <div class="rank-badge {{ $rankCls }}">{{ $rank }}</div>
                         </td>
@@ -184,37 +208,39 @@
                             {{ $p->jenis_kelamin === 'L' ? '♂ Putra' : '♀ Putri' }}
                         </td>
                         <td class="text-center">
-                            @if($p->nilai_akhir)
-                                <div style="font-size:20px;font-weight:800;color:{{ $p->nilai_akhir>=70?'#1cc88a':'#e74a3b' }}">
-                                    {{ number_format($p->nilai_akhir, 1) }}
+                            @if($nilaiAkhir !== null)
+                                <div style="font-size:20px;font-weight:800;color:{{ $lulusFinal?'#1cc88a':'#e74a3b' }}">
+                                    {{ number_format($nilaiAkhir, 1) }}
                                 </div>
                             @else
-                                <span style="color:#ddd;">—</span>
+                                <span class="text-muted">{{ $p->hasilSeleksi->count() }}/{{ $jumlahTahapPenilaian }} tahap</span>
                             @endif
                         </td>
                         <td>
                             @forelse($p->hasilSeleksi as $h)
                                 <span class="nilai-chip {{ $h->status==='lolos'?'lolos':'gagal' }}">
-                                    {{ $h->tahap->nama ?? 'Tahap' }}: {{ $h->nilai_total }}
+                                    {{ $h->tahap->nama ?? 'Tahap' }}: {{ $h->nilai_total_huruf }}
+                                    <small>({{ number_format($h->nilai_total, 0) }})</small>
                                 </span>
                             @empty
                                 <span style="color:#ddd;font-size:12px;">Belum ada nilai</span>
                             @endforelse
                         </td>
                         <td class="text-center">
-                            @if($p->is_lulus_final)
+                            @if($nilaiAkhir === null)
+                                <span class="badge badge-secondary badge-pill px-3">Menunggu Nilai Lengkap</span>
+                            @elseif($lulusFinal)
                                 <span class="badge badge-success badge-pill px-3">
                                     <i class="fas fa-star mr-1"></i> Lulus Final
                                 </span>
                             @else
-                                @php $sc = ['menunggu'=>'warning','diverifikasi'=>'info','tidak_lulus'=>'danger'][$p->status] ?? 'secondary'; @endphp
-                                <span class="badge badge-{{ $sc }} badge-pill px-3">{{ $p->status_label }}</span>
+                                <span class="badge badge-danger badge-pill px-3">Tidak Lulus (Rata-rata &lt; {{ \App\Models\SeleksiHasil::NILAI_KKM_AKHIR }})</span>
                             @endif
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center py-5" style="color:#ccc;">
+                        <td colspan="6" class="text-center py-5" style="color:#ccc;">
                             <i class="fas fa-inbox fa-2x d-block mb-2"></i>
                             Belum ada data peserta
                         </td>
@@ -228,20 +254,6 @@
         <div class="card-footer">{{ $peserta->links() }}</div>
         @endif
     </div>
-</form>
 @endif
 
 @endsection
-
-@push('js')
-<script>
-// Check all
-const checkAll = document.getElementById('checkAll');
-if (checkAll) {
-    checkAll.addEventListener('change', function () {
-        document.querySelectorAll('[name="ids[]"]')
-            .forEach(cb => cb.checked = this.checked);
-    });
-}
-</script>
-@endpush

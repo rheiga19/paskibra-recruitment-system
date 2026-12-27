@@ -198,12 +198,8 @@ $dokumenMap = $pendaftaran->dokumen
                         <thead>
                             <tr>
                                 <th>Tahap</th>
-                                <th>Pancasila</th>
-                                <th>TIU</th>
-                                <th>PBB</th>
-                                <th>Fisik</th>
-                                <th>Wawancara</th>
-                                <th>Total</th>
+                                <th>Komponen</th>
+                                <th>Nilai Tahap</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -211,12 +207,21 @@ $dokumenMap = $pendaftaran->dokumen
                             @foreach($pendaftaran->hasilSeleksi as $h)
                             <tr>
                                 <td>{{ optional($h->tahap)->nama ?? '-' }}</td>
-                                <td>{{ $h->nilai_pancasila ?? '-' }}</td>
-                                <td>{{ $h->nilai_tiu ?? '-' }}</td>
-                                <td>{{ $h->nilai_pbb ?? '-' }}</td>
-                                <td>{{ $h->nilai_fisik ?? '-' }}</td>
-                                <td>{{ $h->nilai_wawancara ?? '-' }}</td>
-                                <td><strong>{{ $h->nilai_total ?? '-' }}</strong></td>
+                                <td>
+                                    @forelse($h->tahap?->komponen_penilaian ?? [] as $komponen)
+                                        <span class="badge badge-light">
+                                            {{ $komponen['label'] }}: {{ data_get($h->nilai_komponen, $komponen['key'], '-') }}
+                                        </span>
+                                    @empty
+                                        —
+                                    @endforelse
+                                </td>
+                                <td>
+                                    <strong>{{ $h->nilai_total_huruf ?? '-' }}</strong>
+                                    @if($h->nilai_total !== null)
+                                    <small class="text-muted">({{ number_format($h->nilai_total, 0) }})</small>
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge badge-{{ $h->status === 'lolos' ? 'success' : ($h->status === 'pending' ? 'warning' : 'danger') }}">
                                         {{ $h->status }}
