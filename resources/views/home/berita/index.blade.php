@@ -4,6 +4,11 @@
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Berita — {{ config('app.name') }}</title>
   <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+  <script>
+    if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ asset('css/home.css') }}">
 </head>
@@ -49,15 +54,15 @@
 </div>
 
 @include('home.footer')
-<button class="theme-toggle" id="themeToggle" title="Ganti tema" onclick="toggleTheme()"><span id="themeIcon">☀️</span></button>
 <script>
   window.addEventListener('scroll',()=>{const n=document.getElementById('navbar');if(n)n.style.borderBottomColor=window.scrollY>50?'rgba(204,0,0,0.25)':'rgba(204,0,0,0.15)';});
   function toggleMenu(){document.getElementById('navMobile').classList.toggle('open');}
   document.addEventListener('click',(e)=>{const m=document.getElementById('navMobile'),b=document.getElementById('hamburger');if(m&&b&&!m.contains(e.target)&&!b.contains(e.target))m.classList.remove('open');});
-  const html=document.documentElement,icon=document.getElementById('themeIcon');
-  function applyTheme(t){if(t==='light'){html.setAttribute('data-theme','light');icon.textContent='🌙';}else{html.removeAttribute('data-theme');icon.textContent='☀️';}}
-  function toggleTheme(){const n=html.getAttribute('data-theme')==='light'?'dark':'light';localStorage.setItem('theme',n);applyTheme(n);}
-  const s=localStorage.getItem('theme');if(s)applyTheme(s);else if(window.matchMedia('(prefers-color-scheme:light)').matches)applyTheme('light');else applyTheme('dark');
+  const html=document.documentElement;
+  function applyTheme(t){if(t==='light'){html.setAttribute('data-theme','light');}else{html.removeAttribute('data-theme');}}
+  const colorScheme=window.matchMedia('(prefers-color-scheme: light)');
+  applyTheme(colorScheme.matches?'light':'dark');
+  colorScheme.addEventListener('change',e=>applyTheme(e.matches?'light':'dark'));
 </script>
 </body>
 </html>

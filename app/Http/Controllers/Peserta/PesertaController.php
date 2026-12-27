@@ -52,7 +52,7 @@ class PesertaController extends Controller
             'no_hp'          => ['required', 'string', 'max:15'],
             'alamat_lengkap' => ['required', 'string', 'max:300'],
             'nama_sekolah'   => ['required', 'string', 'max:100'],
-            'jenjang'        => ['required', 'in:SMP,MTs,SMA,MA,SMK'],
+            'jenjang'        => ['required', 'in:SMA,MA,SMK'],
             'kelas'          => ['required', 'in:VII,VIII,IX,X,XI,XII'],
            
             'tinggi_badan'   => ['required', 'integer', 'min:100', 'max:250'],

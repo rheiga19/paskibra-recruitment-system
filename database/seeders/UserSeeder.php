@@ -17,11 +17,11 @@ class UserSeeder extends Seeder
             ['name' => 'Budi Santoso',      'email' => 'budi@gmail.com',   'jk' => 'L', 'sekolah' => 'SMKN 1 Subang',    'jenjang' => 'SMK', 'kelas' => 'XI TKJ',   'tinggi' => 168, 'berat' => 58],
             ['name' => 'Candra Wijaya',     'email' => 'candra@gmail.com', 'jk' => 'L', 'sekolah' => 'MAN 1 Subang',     'jenjang' => 'MA',  'kelas' => 'XI IPS',   'tinggi' => 175, 'berat' => 65],
             ['name' => 'Deni Kurniawan',    'email' => 'deni@gmail.com',   'jk' => 'L', 'sekolah' => 'SMAN 2 Subang',    'jenjang' => 'SMA', 'kelas' => 'X IPA 2',  'tinggi' => 170, 'berat' => 60],
-            ['name' => 'Eko Prasetyo',      'email' => 'eko@gmail.com',    'jk' => 'L', 'sekolah' => 'SMPN 1 Compreng',  'jenjang' => 'SMP', 'kelas' => 'IX A',     'tinggi' => 163, 'berat' => 52],
+            ['name' => 'Eko Prasetyo',      'email' => 'eko@gmail.com',    'jk' => 'L', 'sekolah' => 'SMAN 1 Compreng',  'jenjang' => 'SMA', 'kelas' => 'X IPA 1',  'tinggi' => 163, 'berat' => 52],
             ['name' => 'Fitri Rahayu',      'email' => 'fitri@gmail.com',  'jk' => 'P', 'sekolah' => 'SMAN 1 Compreng',  'jenjang' => 'SMA', 'kelas' => 'XI IPA 2', 'tinggi' => 158, 'berat' => 48],
             ['name' => 'Gita Permatasari',  'email' => 'gita@gmail.com',   'jk' => 'P', 'sekolah' => 'MAN 1 Subang',     'jenjang' => 'MA',  'kelas' => 'X IPA',    'tinggi' => 160, 'berat' => 50],
             ['name' => 'Hani Fitriani',     'email' => 'hani@gmail.com',   'jk' => 'P', 'sekolah' => 'SMKN 2 Subang',   'jenjang' => 'SMK', 'kelas' => 'XI AK',    'tinggi' => 155, 'berat' => 46],
-            ['name' => 'Indah Lestari',     'email' => 'indah@gmail.com',  'jk' => 'P', 'sekolah' => 'SMPN 2 Compreng', 'jenjang' => 'SMP', 'kelas' => 'IX B',     'tinggi' => 157, 'berat' => 47],
+            ['name' => 'Indah Lestari',     'email' => 'indah@gmail.com',  'jk' => 'P', 'sekolah' => 'SMKN 2 Subang',   'jenjang' => 'SMK', 'kelas' => 'X AKL',    'tinggi' => 157, 'berat' => 47],
             ['name' => 'Jihan Nur Azizah',  'email' => 'jihan@gmail.com',  'jk' => 'P', 'sekolah' => 'SMAN 2 Subang',   'jenjang' => 'SMA', 'kelas' => 'X IPS 1',  'tinggi' => 162, 'berat' => 51],
         ];
 

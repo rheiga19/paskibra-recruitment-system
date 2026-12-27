@@ -219,40 +219,14 @@ a:hover {
   color: #991B1B !important;
 }
 
-/* ── THEME TOGGLE ── */
-.theme-toggle {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  z-index: 999;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--merah);
-  color: white;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 20px rgba(204,0,0,.4);
-  transition: all .3s;
-}
-
-.theme-toggle:hover {
-  transform: scale(1.1) rotate(15deg);
-  box-shadow: 0 6px 28px rgba(204,0,0,.6);
-}
 </style>
 
 {{-- Terapkan tema SEBELUM render (hindari flash) --}}
 <script>
   (function () {
-    const stored = localStorage.getItem('theme');
-    const preferLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-    const theme = stored || (preferLight ? 'light' : 'dark');
-    if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
   })();
 </script>
 
@@ -312,11 +286,6 @@ a:hover {
 </section>
 </div>
 
-{{-- THEME TOGGLE --}}
-<button class="theme-toggle" id="themeToggle" title="Ganti tema" onclick="toggleTheme()">
-  <span id="themeIcon">☀️</span>
-</button>
-
 <!-- JS -->
 <script src="{{ asset('assets/modules/jquery.min.js') }}"></script>
 <script src="{{ asset('assets/modules/popper.js') }}"></script>
@@ -326,40 +295,19 @@ a:hover {
 
 <script>
   const html = document.documentElement;
-  const icon = document.getElementById('themeIcon');
 
   function applyTheme(theme) {
     if (theme === 'light') {
       html.setAttribute('data-theme', 'light');
-      icon.textContent = '🌙';
     } else {
       html.removeAttribute('data-theme');
-      icon.textContent = '☀️';
     }
   }
 
-  function toggleTheme() {
-    const current = html.getAttribute('data-theme');
-    const next = current === 'light' ? 'dark' : 'light';
-    localStorage.setItem('theme', next);
-    applyTheme(next);
-  }
-
-  // Sinkron dengan pilihan yang sudah tersimpan
-  const stored = localStorage.getItem('theme');
-  if (stored) {
-    applyTheme(stored);
-  } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-    applyTheme('light');
-  } else {
-    applyTheme('dark');
-  }
-
-  // Ikuti perubahan device secara realtime (jika belum ada override manual)
-  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
-    if (!localStorage.getItem('theme')) {
-      applyTheme(e.matches ? 'light' : 'dark');
-    }
+  const colorScheme = window.matchMedia('(prefers-color-scheme: light)');
+  applyTheme(colorScheme.matches ? 'light' : 'dark');
+  colorScheme.addEventListener('change', (e) => {
+    applyTheme(e.matches ? 'light' : 'dark');
   });
 </script>
 
