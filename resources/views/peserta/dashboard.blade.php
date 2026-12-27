@@ -84,7 +84,7 @@
                 </div>
                 <div class="card-body">
                     @if($pendaftaran)
-                        @php $st=['menunggu'=>'Menunggu','diverifikasi'=>'Diterima','ditolak'=>'Ditolak','lulus'=>'Lulus','tidak_lulus'=>'Tdk Lulus'] @endphp
+                        @php $st=['menunggu'=>'Menunggu','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus','tidak_lulus'=>'Tdk Lulus'] @endphp
                         {{ $st[$pendaftaran->status] ?? $pendaftaran->status }}
                     @else
                         Belum Daftar
@@ -232,7 +232,7 @@
                 @if($pendaftaran)
                 @php
                     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
-                    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Lolos Administrasi','ditolak'=>'Ditolak','lulus'=>'Lulus','tidak_lulus'=>'Tidak Lulus'];
+                    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus','tidak_lulus'=>'Tidak Lulus'];
                 @endphp
                 <table class="table table-sm table-borderless mb-3">
                     <tr>
@@ -274,11 +274,13 @@
                        class="btn btn-danger btn-sm">
                         <i class="fas fa-file-alt mr-1"></i> Detail Pendaftaran
                     </a>
-                    @if(in_array($pendaftaran->status, ['diverifikasi','lulus']))
+                    @if(in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true))
                     <a href="{{ route('peserta.pendaftaran.kartu', $pendaftaran) }}"
-                       class="btn btn-warning btn-sm">
+                       class="btn btn-outline-success btn-sm">
                         <i class="fas fa-id-card mr-1"></i> Cetak Kartu Seleksi
                     </a>
+                    @endif
+                    @if(in_array($pendaftaran->status, ['diverifikasi','lulus']))
                     <a href="{{ route('peserta.hasil.index') }}"
                        class="btn btn-outline-primary btn-sm">
                         <i class="fas fa-trophy mr-1"></i> Lihat Hasil Seleksi

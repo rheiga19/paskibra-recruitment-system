@@ -41,13 +41,15 @@ class PendaftaranController extends Controller
     {
         abort_unless($pendaftaran->user_id === auth()->id(), 403);
 
-        if (!in_array($pendaftaran->status, ['diverifikasi', 'lulus'])) {
+        if (!in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true)) {
             return redirect()->route('peserta.pendaftaran.show', $pendaftaran)
-                             ->with('error', 'Kartu hanya bisa dicetak setelah lolos administrasi.');
+                             ->with('error', 'Kartu hanya bisa dicetak setelah lolos seleksi administrasi.');
         }
 
+        $pendaftaran->loadMissing('dokumen');
+
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('peserta.pendaftaran.kartu_pdf', compact('pendaftaran'))
-            ->setPaper('a4', 'landscape');
+            ->setPaper([0, 0, 432, 288]);
 
         return $pdf->download('kartu-peserta-' . $pendaftaran->no_pendaftaran . '.pdf');
     }

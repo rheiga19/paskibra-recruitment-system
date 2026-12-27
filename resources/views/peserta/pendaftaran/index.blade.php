@@ -13,7 +13,7 @@
 @forelse($pendaftaran as $p)
 @php
     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
-    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Lolos Administrasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
+    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
     $si = ['menunggu'=>'clock','diverifikasi'=>'check-circle','lulus'=>'trophy','tidak_lulus'=>'times-circle','ditolak'=>'ban'];
 @endphp
 <div class="card mb-3" style="border-left:4px solid {{ $p->status === 'lulus' ? '#1cc88a' : ($p->status === 'menunggu' ? '#f6a821' : ($p->status === 'diverifikasi' ? '#36b9cc' : '#e74a3b')) }}">
@@ -70,7 +70,7 @@
                class="btn btn-sm btn-outline-primary" style="border-radius:8px;">
                 <i class="fas fa-eye mr-1"></i> Lihat Detail
             </a>
-            @if(in_array($p->status, ['diverifikasi','lulus']))
+            @if(in_array($p->status, ['diverifikasi', 'lulus'], true))
             <a href="{{ route('peserta.pendaftaran.kartu', $p) }}"
                class="btn btn-sm btn-outline-danger ml-1" style="border-radius:8px;">
                 <i class="fas fa-print mr-1"></i> Cetak Kartu

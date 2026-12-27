@@ -44,7 +44,7 @@
 
 @php
     $sc = ['menunggu'=>'warning','diverifikasi'=>'success','ditolak'=>'danger','lulus'=>'success','tidak_lulus'=>'danger'];
-    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Lolos Administrasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
+    $sl = ['menunggu'=>'Menunggu Verifikasi','diverifikasi'=>'Sudah Diverifikasi','ditolak'=>'Ditolak','lulus'=>'Lulus Final','tidak_lulus'=>'Tidak Lulus'];
 @endphp
 
 <div class="row">
@@ -64,7 +64,7 @@
                         <span class="badge badge-{{ $sc[$pendaftaran->status] ?? 'secondary' }} px-3 py-2" style="font-size:13px;border-radius:10px;">
                             {{ $sl[$pendaftaran->status] ?? $pendaftaran->status }}
                         </span>
-                        @if(in_array($pendaftaran->status, ['diverifikasi', 'lulus']))
+                        @if(in_array($pendaftaran->status, ['diverifikasi', 'lulus'], true))
                         <div class="mt-2">
                             <a href="{{ route('peserta.pendaftaran.kartu', $pendaftaran) }}"
                                class="btn btn-sm btn-outline-danger" style="border-radius:8px;">
@@ -180,9 +180,10 @@
                         ],
                         [
                             'label' => 'Proses Seleksi',
-                            'sub'   => in_array($pendaftaran->status, ['lulus','tidak_lulus']) ? 'Selesai' : 'Menunggu verifikasi',
+                            'sub'   => in_array($pendaftaran->status, ['lulus','tidak_lulus'])
+                                ? 'Selesai'
+                                : ($pendaftaran->status === 'diverifikasi' ? 'Menunggu dimulai' : 'Menunggu verifikasi'),
                             'done'  => in_array($pendaftaran->status, ['lulus','tidak_lulus']),
-                            'aktif' => $pendaftaran->status === 'diverifikasi',
                         ],
                         [
                             'label' => 'Pengumuman Final',
